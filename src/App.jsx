@@ -1752,7 +1752,7 @@ export default function App() {
             <img
               src="/logo_web.png"
               alt="Cỗ Máy Thời Gian"
-              className="w-10 h-10 rounded-xl border-2 border-[#0D0706] shadow-[2px_2px_0px_#0D0706] object-cover"
+              className="w-11 h-11 object-contain"
             />
 
             <div>
