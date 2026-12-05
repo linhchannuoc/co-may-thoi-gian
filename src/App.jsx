@@ -3699,6 +3699,58 @@ export default function App() {
         />
       )}
 
+            {/* RESET PASSWORD MODAL */}
+      {showResetPasswordModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white border-3 border-[#0D0706] shadow-[8px_8px_0px_#0D0706] rounded-2xl max-w-md w-full p-6 space-y-5 animate-scaleUp">
+            <div className="flex justify-between items-center border-b-2 border-[#0D0706] pb-3">
+              <h3 className="font-black text-lg text-[#1D3412] uppercase flex items-center gap-2">
+                Đặt Lại Mật Khẩu Mới
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowResetPasswordModal(false)}
+                className="text-gray-700 hover:text-black"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-gray-700 font-medium">
+              Vui lòng nhập mật khẩu mới cho tài khoản của bạn.
+            </p>
+
+            <form onSubmit={handleUpdateNewPassword} className="space-y-4">
+              <input
+                type="password"
+                placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)"
+                value={newPasswordInput}
+                onChange={(e) => setNewPasswordInput(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl border-2 border-[#0D0706] text-[#1D3412] font-medium focus:outline-none focus:ring-2 focus:ring-[#CA4A6B]"
+                required
+              />
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowResetPasswordModal(false)}
+                  className="px-4 py-2 rounded-xl font-bold text-sm border-2 border-[#0D0706] bg-gray-100 text-[#0D0706] hover:bg-gray-200"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingPassword}
+                  className="px-4 py-2 rounded-xl font-bold text-sm border-2 border-[#0D0706] bg-[#CA4A6B] text-white shadow-[3px_3px_0px_#0D0706] hover:translate-x-[1px] hover:translate-y-[1px] disabled:opacity-50"
+                >
+                  {isUpdatingPassword ? 'Đang lưu...' : 'Lưu Mật Khẩu'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* INSUFFICIENT COIN MODAL (STRICT 2 SEPARATE OPTIONS) */}
       {insufficientCoinModal.show && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
