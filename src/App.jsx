@@ -1748,15 +1748,13 @@ export default function App() {
             onClick={() => { setCurrentTab('home'); setActiveScreen('main'); }}
             className="cursor-pointer flex items-center gap-2.5 group"
           >
-            <div className="w-10 h-10 bg-[#CA4A6B] rounded-xl border-2 border-[#0D0706] shadow-[2px_2px_0px_#0D0706] flex items-center justify-center text-white transform -rotate-3 group-hover:rotate-6 transition-transform">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="13" r="8" fill="#CECC93" stroke="#0D0706" />
-                <path d="M12 9v4l2.5 2.5" stroke="#0D0706" />
-                <path d="M9 2h6" stroke="#0D0706" />
-                <path d="M12 2v3" stroke="#0D0706" />
-                <path d="M19 5l1.5 1.5" stroke="#0D0706" />
-              </svg>
-            </div>
+            
+            <img
+              src="/logo_web.png"
+              alt="Cỗ Máy Thời Gian"
+              className="w-10 h-10 rounded-xl border-2 border-[#0D0706] shadow-[2px_2px_0px_#0D0706] object-cover"
+            />
+
             <div>
               <div className="flex items-center gap-1.5">
                 <h1 className="font-black text-2xl md:text-3xl tracking-tight text-[#1D3412] uppercase leading-none font-zine-display">
