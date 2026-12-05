@@ -6,7 +6,7 @@ import {
   Share2, Copy, Check, ShoppingBag, User, Sparkles, ChevronRight, ChevronLeft,
   Lock, Plus, X, Award, ShieldCheck, Ticket, Coffee, ArrowRight, Settings,
   LogOut, Car, Bike, Navigation, AlertCircle, Zap, Users, Image as ImageIcon,
-  Palette, Tag, CheckCircle2, RefreshCw, Bus
+  Palette, Tag, CheckCircle2, RefreshCw, Bus, Eye, EyeOff
 } from 'lucide-react';
 
 // ==========================================
@@ -843,6 +843,39 @@ export default function App() {
 
   // Auth Modal
   const [showAuthModal, setShowAuthModal] = useState(false);
+
+  // === TỰ ĐỘNG MỞ KHUNG ĐẶT LẠI MẬT KHẨU KHI BẤM LINK TỪ EMAIL ===
+  const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setShowResetPasswordModal(true);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleUpdateNewPassword = async (e) => {
+    e.preventDefault();
+    if (!newPasswordInput || newPasswordInput.length < 6) {
+      showToast('Mật khẩu mới cần ít nhất 6 ký tự!');
+      return;
+    }
+    setIsUpdatingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newPasswordInput });
+    setIsUpdatingPassword(false);
+    if (error) {
+      showToast('❌ Lỗi đổi mật khẩu: ' + error.message);
+    } else {
+      showToast('🎉 Đổi mật khẩu thành công! Bạn đã đăng nhập.');
+      setShowResetPasswordModal(false);
+      setNewPasswordInput('');
+    }
+  };
+
   const [authModalInitialTab, setAuthModalInitialTab] = useState('login');
   const [pendingAction, setPendingAction] = useState(null);
 
@@ -6378,6 +6411,26 @@ function AuthModal({ initialTab = 'login', onClose, onLoginSuccess }) {
     });
   };
 
+    const [isSendingReset, setIsSendingReset] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
+  const handleForgotPassword = async () => {
+    if (!email || !email.includes('@')) {
+      alert('Vui lòng nhập địa chỉ Email của bạn vào ô phía trên trước khi bấm Quên mật khẩu!');
+      return;
+    }
+    setIsSendingReset(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin
+    });
+    setIsSendingReset(false);
+    if (error) {
+      alert('Không thể gửi email lúc này: ' + error.message);
+    } else {
+      alert('📩 Đã gửi link đặt lại mật khẩu vào email ' + email + '! Hãy kiểm tra cả mục Thư rác (Spam) nhé.');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
       <div className="bg-white border-3 border-[#0D0706] shadow-[8px_8px_0px_#0D0706] rounded-2xl max-w-md w-full p-6 space-y-5 animate-scaleUp">
@@ -6436,15 +6489,37 @@ function AuthModal({ initialTab = 'login', onClose, onLoginSuccess }) {
 
           <div className="space-y-1">
             <label className="text-xs font-black text-[#1D3412] uppercase">Mật Khẩu</label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#CECC93]/20 border-2 border-[#0D0706] rounded-xl p-3 text-xs font-bold"
-            />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-[#CECC93]/20 border-2 border-[#0D0706] rounded-xl p-3 pr-10 text-xs font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-[#0D0706]"
+                    title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
           </div>
+          {tab === 'login' && (
+            <div className="text-right -mt-1">
+              <button
+                type="button"
+                disabled={isSendingReset}
+                onClick={handleForgotPassword}
+                className="cursor-pointer text-[11px] font-extrabold text-[#CA4A6B] hover:underline disabled:opacity-50"
+              >
+                {isSendingReset ? 'Đang gửi email...' : 'Quên mật khẩu?'}
+              </button>
+            </div>
+          )}
 
           <button
             type="submit"
