@@ -937,18 +937,31 @@ export default function App() {
       .order('created_at', { ascending: false });
 
     if (historyRows) {
-      setTripHistory(
-        historyRows.map((h) => ({
-          id: h.id,
-          date: h.created_at ? h.created_at.split('T')[0] : '',
-          start: h.start_province,
-          end: h.end_province,
-          duration: h.duration,
-          vehicle: h.vehicle,
-          coinsEarned: h.coins_earned,
-          mode: h.mode
-        }))
-      );
+      const getLocalDateStr = (d) =>
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
+
+      const formattedHistory = historyRows.map((h) => ({
+        id: h.id,
+        date: h.created_at ? getLocalDateStr(new Date(h.created_at)) : '',
+        start: h.start_province,
+        end: h.end_province,
+        duration: h.duration,
+        vehicle: h.vehicle,
+        coinsEarned: h.coins_earned,
+        mode: h.mode
+      }));
+      setTripHistory(formattedHistory);
+
+      const todayStr = getLocalDateStr(new Date());
+      const yesterdayStr = getLocalDateStr(new Date(Date.now() - 86400000));
+      const lastSuccessDate = formattedHistory.find((h) => (h.coinsEarned ?? 0) > 0)?.date;
+
+      if (!lastSuccessDate || (lastSuccessDate !== todayStr && lastSuccessDate !== yesterdayStr)) {
+        setUser((prev) => ({ ...prev, streak: 0 }));
+        if (profile && (profile.streak ?? 0) > 0) {
+          supabase.from('profiles').update({ streak: 0 }).eq('id', authUser.id).then();
+        }
+      }
     }
   };
 
@@ -1629,9 +1642,26 @@ export default function App() {
         .eq('user_id', user.id)
         .then();
     }
+    const getLocalDateStr = (d) =>
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
+    const todayStr = getLocalDateStr(new Date());
+    const yesterdayStr = getLocalDateStr(new Date(Date.now() - 86400000));
+
     const isFullCompleted = !isEarlyStop && finalElapsedSecs >= totalStudySeconds;
     const coinsEarned = isFullCompleted ? Math.max(5, Math.round((totalStudySeconds / 60) * 2) + 15) : 0;
-    const newStreak = isFullCompleted ? user.streak + 1 : user.streak;
+
+    const lastCompletedDate = tripHistory.find((t) => (t.coinsEarned ?? 0) > 0)?.date;
+    let newStreak = user.streak;
+    if (isFullCompleted) {
+      if (lastCompletedDate === todayStr) {
+        newStreak = Math.max(1, user.streak);
+      } else if (lastCompletedDate === yesterdayStr) {
+        newStreak = user.streak + 1;
+      } else {
+        newStreak = 1;
+      }
+    }
+
     const unlockedNewProvince = isFullCompleted && !unlockedBadges.includes(endProvince);
 
     if (unlockedNewProvince) {
@@ -1639,7 +1669,7 @@ export default function App() {
     }
 
     if (isFullCompleted) {
-            playTripSound('finish');
+      playTripSound('finish');
       setUser(prev => ({
         ...prev,
         coins: prev.coins + coinsEarned,
@@ -1650,7 +1680,7 @@ export default function App() {
 
     const newRecord = {
       id: `trip-${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
+      date: todayStr,
       start: startProvince,
       end: endProvince,
       duration: Math.max(1, Math.round(finalElapsedSecs / 60)),
