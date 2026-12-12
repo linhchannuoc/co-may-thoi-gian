@@ -4535,27 +4535,39 @@ function UserAvatarSvg({ size = 32 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
       {/* Background circle */}
-      <circle cx="32" cy="32" r="29" fill="#FCE7F3" stroke="#0D0706" strokeWidth="3.5" />
+      <circle cx="32" cy="33" r="28" fill="#FCE7F3" stroke="#0D0706" strokeWidth="3.5" />
       {/* Headphones band */}
-      <path d="M14 31C14 19 21 12 32 12C43 12 50 19 50 31" stroke="#0D0706" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M14 32C14 20 21 13 32 13C43 13 50 20 50 32" stroke="#0D0706" strokeWidth="4.5" strokeLinecap="round" />
       {/* Jacket / Shoulders */}
-      <path d="M16 57C18 47 24 44 32 44C40 44 46 47 48 57" fill="#CA4A6B" stroke="#0D0706" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M27 44L32 51L37 44" fill="#CECC93" stroke="#0D0706" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M16 58C18 48 24 45 32 45C40 45 46 48 48 58" fill="#CA4A6B" stroke="#0D0706" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M27 45L32 52L37 45" fill="#CECC93" stroke="#0D0706" strokeWidth="2.5" strokeLinejoin="round" />
       {/* Face */}
-      <rect x="20" y="21" width="24" height="22" rx="10" fill="#FFFFFF" stroke="#0D0706" strokeWidth="3.5" />
+      <rect x="20" y="22" width="24" height="22" rx="10" fill="#FFFFFF" stroke="#0D0706" strokeWidth="3.5" />
       {/* Hair / Cap Visor */}
-      <path d="M19 25C20 17 26 15 33 15C40 15 44 18 45 24C39 21 26 21 19 25Z" fill="#1D3412" stroke="#0D0706" strokeWidth="2.5" />
-      {/* Aviator / Time-Traveler Goggles on forehead */}
-      <rect x="21" y="16" width="9" height="6" rx="2.5" fill="#CECC93" stroke="#0D0706" strokeWidth="2.2" />
-      <rect x="34" y="16" width="9" height="6" rx="2.5" fill="#CECC93" stroke="#0D0706" strokeWidth="2.2" />
-      <line x1="30" y1="19" x2="34" y2="19" stroke="#0D0706" strokeWidth="2.5" />
+      <path d="M19 26C20 18 26 16 33 16C40 16 44 19 45 25C39 22 26 22 19 26Z" fill="#1D3412" stroke="#0D0706" strokeWidth="2.5" />
       {/* Headphone Ear Cups */}
-      <rect x="12" y="26" width="6" height="12" rx="3" fill="#70973F" stroke="#0D0706" strokeWidth="2.8" />
-      <rect x="46" y="26" width="6" height="12" rx="3" fill="#70973F" stroke="#0D0706" strokeWidth="2.8" />
+      <rect x="12" y="27" width="6" height="12" rx="3" fill="#70973F" stroke="#0D0706" strokeWidth="2.8" />
+      <rect x="46" y="27" width="6" height="12" rx="3" fill="#70973F" stroke="#0D0706" strokeWidth="2.8" />
       {/* Eyes & Smile */}
-      <circle cx="27" cy="31" r="2" fill="#0D0706" />
-      <circle cx="37" cy="31" r="2" fill="#0D0706" />
-      <path d="M29 36.5Q32 39.5 35 36.5" stroke="#CA4A6B" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="27" cy="32" r="2" fill="#0D0706" />
+      <circle cx="37" cy="32" r="2" fill="#0D0706" />
+      <path d="M29 37.5Q32 40.5 35 37.5" stroke="#CA4A6B" strokeWidth="2.5" strokeLinecap="round" />
+
+      {/* Mũ Ông Già Noel đội nghiêng trên đầu */}
+      <g transform="rotate(-12 32 16)">
+        {/* Thân mũ đỏ */}
+        <path
+          d="M20 17C22 7 35 4 46 11L42 17H20Z"
+          fill="#DC2626"
+          stroke="#0D0706"
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+        />
+        {/* Viền bông trắng quanh mũ */}
+        <rect x="18" y="15" width="26" height="5" rx="2.5" fill="#FFFFFF" stroke="#0D0706" strokeWidth="2.2" />
+        {/* Quả bông trắng ở chóp mũ */}
+        <circle cx="47" cy="12" r="3.5" fill="#FFFFFF" stroke="#0D0706" strokeWidth="2.2" />
+      </g>
     </svg>
   );
 }
@@ -6235,7 +6247,7 @@ function ShopTab({
                         🎄 LIMITED NOEL
                       </span>
                     )}
-                    
+
                     <h3 className="font-black text-sm text-[#1D3412]">{sc.title}</h3>
                     <p className="text-xs text-gray-600 font-semibold mt-1">{sc.desc}</p>
                   </div>
