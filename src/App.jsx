@@ -5403,11 +5403,11 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    const bgMain = mapTheme?.bgColor || (isLight ? '#FFFDF9' : '#162610');
+    const bgMain = resolvedMapTheme?.bgColor || (isLight ? '#FFFDF9' : '#162610');
     const isDarkBg = ['#0B192C', '#0F172A', '#1E1B4B', '#18181B'].includes(bgMain) || !isLight;
-    const textMain = mapTheme?.textColor || (isDarkBg ? '#FFFBEB' : '#1D3412');
-    const roadBg = mapTheme?.trackBg || '#FFFFFF';
-    const roadProgress = mapTheme?.progressColor || '#70973F';
+    const textMain = resolvedMapTheme?.textColor || (isDarkBg ? '#FFFBEB' : '#1D3412');
+    const roadBg = resolvedMapTheme?.trackBg || '#FFFFFF';
+    const roadProgress = resolvedMapTheme?.progressColor || '#70973F';
 
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
@@ -5422,7 +5422,7 @@ function ActiveStudyScreen({
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
     }
 
-    if (mapTheme?.id === 'map-noel-snow') {
+    if (resolvedMapTheme?.id === 'map-noel-snow') {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       [[75, 165], [190, 145], [330, 155], [470, 140], [575, 175], [240, 295], [420, 285]].forEach(([sx, sy]) => {
         ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
@@ -5453,7 +5453,7 @@ function ActiveStudyScreen({
     ctx.fillText(`${progressPct}%`, W - 67, 44);
     ctx.textAlign = 'left';
 
-    // Đồng hồ đếm ngược (Tối giản, không thêm text thừa)
+    // Đồng hồ đếm ngược
     const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = textMain;
@@ -5519,11 +5519,11 @@ function ActiveStudyScreen({
     ctx.stroke();
     ctx.restore();
 
-    // VẼ CÁC CHẤM TRẠM NGHỈ MÀU VÀNG NGAY TRÊN ĐƯỜNG (Giống hệt bản đồ chính)
-    const totalStopsCount = typeof totalStops === 'number' ? totalStops : (typeof totalBreaks === 'number' ? totalBreaks : 0);
-    if (totalStopsCount > 0) {
-      for (let s = 1; s <= totalStopsCount; s++) {
-        const stopRatio = s / (totalStopsCount + 1);
+    // VẼ ĐÚNG SỐ CHẤM TRẠM NGHỈ MÀ USER ĐÃ CHỌN (breaksCount)
+    const countStops = Math.max(0, Number(breaksCount) || 0);
+    if (countStops > 0) {
+      for (let s = 1; s <= countStops; s++) {
+        const stopRatio = s / (countStops + 1);
         const sp = getPointAt(stopRatio);
         ctx.fillStyle = '#CECC93';
         ctx.beginPath();
@@ -5552,14 +5552,16 @@ function ActiveStudyScreen({
     ctx.fillText(endLoc, p3.x, p3.y - 22);
     ctx.textAlign = 'left';
 
-    // VẼ ĐÚNG CHIẾC XE THẬT TỪ SVG (Cache sẵn để không bị chớp/mất hình mỗi giây)
+    // VẼ ĐÚNG CHIẾC XE THẬT TỪ SVG (Chuẩn namespace http://w3.org)
     const carPt = getPointAt(t);
     const liveSvgEl = document.querySelector('#active-study-vehicle-icon svg');
     if (liveSvgEl) {
-      const currentKey = `${vehicleSkin?.id || ''}-${vehicleSkin?.color || ''}`;
+      const currentKey = `${resolvedVehicleSkin?.id || ''}-${resolvedVehicleSkin?.color || ''}`;
       if (pipCachedVehicleImgRef.current.key !== currentKey || !pipCachedVehicleImgRef.current.img) {
         const clonedSvg = liveSvgEl.cloneNode(true);
         clonedSvg.setAttribute('xmlns', 'http://w3.org');
+        clonedSvg.setAttribute('width', '64');
+        clonedSvg.setAttribute('height', '64');
         const svgStr = new XMLSerializer().serializeToString(clonedSvg);
         const img = new Image();
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
@@ -5574,7 +5576,7 @@ function ActiveStudyScreen({
         };
       }
     }
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme, vehicleSkin]);
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, resolvedMapTheme, resolvedVehicleSkin, breaksCount]);
 
   const togglePictureInPicture = async () => {
     try {
