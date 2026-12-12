@@ -5395,35 +5395,84 @@ function ActiveStudyScreen({
     if (!isPipActive || !pipCanvasRef.current) return;
     const canvas = pipCanvasRef.current;
     const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
 
-    ctx.fillStyle = '#FFFDF9';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 1. Nền đồng bộ theo Cảnh quan đang chọn
+    const bgMain = isLight ? '#FFFDF9' : '#162610';
+    const textMain = isLight ? '#1D3412' : '#FFFBEB';
+    const textSub = isLight ? '#4B5563' : '#CECC93';
+    const trackBg = isLight ? '#E5E7EB' : '#293F1E';
 
-    ctx.strokeStyle = '#0D0706';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(2.5, 2.5, canvas.width - 5, canvas.height - 5);
+    ctx.fillStyle = bgMain;
+    ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
-    ctx.fillRect(14, 14, 136, 22);
+    // 2. Viền bo góc phong cách Retro Neo-Brutalism
+    ctx.strokeStyle = isLight ? '#0D0706' : '#CECC93';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, W - 8, H - 8);
+
+    // 3. Nhãn trạng thái bo tròn góc trái trên
+    const pillColor = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
+    ctx.fillStyle = pillColor;
+    ctx.beginPath();
+    ctx.roundRect(24, 22, 230, 38, 12);
+    ctx.fill();
+
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 22, 29);
+    ctx.font = '900 17px system-ui, -apple-system, sans-serif';
+    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 40, 47);
 
-    const mins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
-    const secs = String(displaySecs % 60).padStart(2, '0');
-    ctx.fillStyle = '#1D3412';
-    ctx.font = '900 44px monospace';
-    ctx.fillText(`${mins}:${secs}`, 14, 84);
+    // 4. Huy hiệu phần trăm ở góc phải trên
+    ctx.fillStyle = isLight ? '#CECC93' : '#293F1E';
+    ctx.beginPath();
+    ctx.roundRect(W - 114, 22, 90, 38, 12);
+    ctx.fill();
+    ctx.fillStyle = textMain;
+    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${progressPct}%`, W - 69, 47);
+    ctx.textAlign = 'left';
 
-    ctx.fillStyle = '#0D0706';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(`${startLoc} ➔ ${endLoc} (${Math.round(progressPct)}%)`, 14, 110);
+    // 5. Đồng hồ đếm ngược cỡ lớn sắc nét ở trung tâm
+    const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
+    const pipSecs = String(displaySecs % 60).padStart(2, '0');
+    ctx.fillStyle = textMain;
+    ctx.font = '900 94px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 152);
 
-    ctx.fillStyle = '#E5E7EB';
-    ctx.fillRect(14, 122, canvas.width - 28, 10);
+    // 6. Lộ trình tỉnh đi -> tỉnh đến
+    ctx.fillStyle = textSub;
+    ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`📍 ${startLoc}  ➔  🏁 ${endLoc}`, 24, 198);
+
+    // 7. Đường chạy mini & Biểu tượng xe di chuyển theo tiến độ
+    const barX = 24;
+    const barY = 236;
+    const barW = W - 48;
+    const barH = 18;
+
+    ctx.fillStyle = trackBg;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 9);
+    ctx.fill();
+
+    const fillW = Math.max(18, (barW * progressPct) / 100);
     ctx.fillStyle = '#CA4A6B';
-    ctx.fillRect(14, 122, ((canvas.width - 28) * progressPct) / 100, 10);
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct]);
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, fillW, barH, 9);
+    ctx.fill();
+
+    // Vẽ chấm tròn xe chạy nổi bật trên thanh tiến độ
+    const carX = barX + (barW * progressPct) / 100;
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.arc(carX, barY + barH / 2, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0D0706';
+    ctx.stroke();
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight]);
 
   const togglePictureInPicture = async () => {
     try {
@@ -5778,7 +5827,7 @@ function ActiveStudyScreen({
           </div>
         </div>
       )}
-      <canvas ref={pipCanvasRef} width={300} height={148} className="hidden" />
+      <canvas ref={pipCanvasRef} width={640} height={300} className="hidden" />
       <video ref={pipVideoRef} muted playsInline className="hidden" />
     </div>
   );
