@@ -5403,20 +5403,18 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1. Nền & màu chữ đồng bộ theo Cảnh quan (resolvedScenery)
-    const bgMain = resolvedScenery?.previewBg || '#FFFDF9';
-    const isDarkBg = !resolvedScenery?.isLight;
-    const textMain = isDarkBg ? '#FFFBEB' : '#1D3412';
-
-    // Màu đường & tiến độ đồng bộ theo Giao diện Map (resolvedMapTheme)
+    // 1. Nền chính của PiP là màu Giao diện Bản đồ (resolvedMapTheme) -> giống y hệt bản đồ chính!
+    const mapBg = resolvedMapTheme?.bgColor || '#FFFFFF';
+    const isMapDark = ['#0B192C', '#0F172A', '#1E1B4B', '#18181B', '#1E3A2F'].includes(mapBg);
+    const mapTextColor = resolvedMapTheme?.textColor || (isMapDark ? '#FFFBEB' : '#1D3412');
     const roadBg = resolvedMapTheme?.trackBg || '#E2E8F0';
     const roadProgress = resolvedMapTheme?.progressColor || '#70973F';
 
-    ctx.fillStyle = bgMain;
+    ctx.fillStyle = mapBg;
     ctx.fillRect(0, 0, W, H);
 
     // Lưới tọa độ mờ
-    ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.07)' : 'rgba(13,7,6,0.06)';
+    ctx.strokeStyle = isMapDark ? 'rgba(255,255,255,0.08)' : 'rgba(13,7,6,0.06)';
     ctx.lineWidth = 1;
     for (let gx = 40; gx < W; gx += 48) {
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
@@ -5436,38 +5434,50 @@ function ActiveStudyScreen({
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
-    // Nhãn trạng thái & Phần trăm
+    // 2. Nhãn trạng thái & Phần trăm
     const pillColor = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
     ctx.fillStyle = pillColor;
     ctx.beginPath();
-    ctx.roundRect(24, 20, 224, 36, 10);
+    ctx.roundRect(24, 18, 224, 34, 10);
     ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 16px system-ui, sans-serif';
-    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 38, 44);
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 38, 40);
 
     ctx.fillStyle = '#CECC93';
     ctx.beginPath();
-    ctx.roundRect(W - 110, 20, 86, 36, 10);
+    ctx.roundRect(W - 110, 18, 86, 34, 10);
     ctx.fill();
     ctx.fillStyle = '#0D0706';
-    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.font = '900 17px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${progressPct}%`, W - 67, 44);
+    ctx.fillText(`${progressPct}%`, W - 67, 40);
     ctx.textAlign = 'left';
 
-    // Đồng hồ đếm ngược
+    // 3. Thẻ Đồng hồ nhỏ gọn mang đúng màu của Cảnh quan (resolvedScenery)
+    const sceneryBg = resolvedScenery?.previewBg || '#FFFFFF';
+    const isSceneryDark = !resolvedScenery?.isLight;
+    const sceneryTextColor = isSceneryDark ? '#FFFBEB' : '#1D3412';
+
+    ctx.fillStyle = sceneryBg;
+    ctx.beginPath();
+    ctx.roundRect(24, 62, 260, 82, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#0D0706';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
     const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
-    ctx.fillStyle = textMain;
-    ctx.font = '900 76px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 130);
+    ctx.fillStyle = sceneryTextColor;
+    ctx.font = '900 66px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText(`${pipMins}:${pipSecs}`, 38, 125);
 
-    // Cung đường uốn lượn
-    const p0 = { x: 85, y: 270 };
-    const p1 = { x: 245, y: 170 };
-    const p2 = { x: 400, y: 310 };
-    const p3 = { x: 555, y: 205 };
+    // 4. Cung đường uốn lượn & Trạm nghỉ
+    const p0 = { x: 85, y: 278 };
+    const p1 = { x: 245, y: 178 };
+    const p2 = { x: 400, y: 315 };
+    const p3 = { x: 555, y: 212 };
 
     const getPointAt = (st) => {
       const smt = 1 - st;
@@ -5518,7 +5528,6 @@ function ActiveStudyScreen({
     ctx.stroke();
     ctx.restore();
 
-    // Các chấm trạm nghỉ màu vàng
     const countStops = Math.max(0, Number(breaksCount) || 0);
     if (countStops > 0) {
       for (let s = 1; s <= countStops; s++) {
@@ -5533,7 +5542,6 @@ function ActiveStudyScreen({
       }
     }
 
-    // Điểm đầu & Điểm cuối
     ctx.fillStyle = '#70973F';
     ctx.beginPath(); ctx.arc(p0.x, p0.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
@@ -5542,31 +5550,27 @@ function ActiveStudyScreen({
     ctx.beginPath(); ctx.arc(p3.x, p3.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
 
-    ctx.fillStyle = textMain;
+    ctx.fillStyle = mapTextColor;
     ctx.font = '900 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(startLoc, p0.x, p0.y + 32);
     ctx.fillText(endLoc, p3.x, p3.y - 22);
     ctx.textAlign = 'left';
 
-    // Vẽ đúng chiếc xe thật bằng Blob URL (hiện 100% trên Chrome/Edge)
+    // 5. VẼ CHIẾC XE THẬT (Nối chuỗi namespace để không bao giờ bị lỗi SVG)
     const carPt = getPointAt(t);
     const liveSvgEl = document.querySelector('#active-study-vehicle-icon svg');
     if (liveSvgEl) {
       const currentKey = `${resolvedVehicleSkin?.id || ''}-${resolvedVehicleSkin?.color || ''}`;
       if (pipCachedVehicleImgRef.current.key !== currentKey || !pipCachedVehicleImgRef.current.img) {
         const clonedSvg = liveSvgEl.cloneNode(true);
-        clonedSvg.setAttribute('xmlns', 'http://w3.org');
+        const svgNs = 'http://' + 'www.w3.org/2000/svg';
+        clonedSvg.setAttribute('xmlns', svgNs);
         clonedSvg.setAttribute('width', '64');
         clonedSvg.setAttribute('height', '64');
         const svgStr = new XMLSerializer().serializeToString(clonedSvg);
-        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-        const blobUrl = URL.createObjectURL(blob);
         const img = new Image();
-        img.onload = () => {
-          URL.revokeObjectURL(blobUrl);
-        };
-        img.src = blobUrl;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
         pipCachedVehicleImgRef.current = { key: currentKey, img };
       }
       const cachedImg = pipCachedVehicleImgRef.current.img;
