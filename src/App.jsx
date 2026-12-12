@@ -6,7 +6,7 @@ import {
   Share2, Copy, Check, ShoppingBag, User, Sparkles, ChevronRight, ChevronLeft,
   Lock, Plus, X, Award, ShieldCheck, Ticket, Coffee, ArrowRight, Settings,
   LogOut, Car, Bike, Navigation, AlertCircle, Zap, Users, Image as ImageIcon,
-  Palette, Tag, CheckCircle2, RefreshCw, Bus, Eye, EyeOff
+  Palette, Tag, CheckCircle2, RefreshCw, Bus, Eye, EyeOff, PictureInPicture2
 } from 'lucide-react';
 
 // ==========================================
@@ -5387,6 +5387,69 @@ function ActiveStudyScreen({
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [strictFocusMode, isTimerRunning, timerPhase]);
 
+    const pipVideoRef = useRef(null);
+  const pipCanvasRef = useRef(null);
+  const [isPipActive, setIsPipActive] = useState(false);
+
+  useEffect(() => {
+    if (!isPipActive || !pipCanvasRef.current) return;
+    const canvas = pipCanvasRef.current;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#FFFDF9';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#0D0706';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(2.5, 2.5, canvas.width - 5, canvas.height - 5);
+
+    ctx.fillStyle = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
+    ctx.fillRect(14, 14, 136, 22);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 22, 29);
+
+    const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+    const secs = String(secondsLeft % 60).padStart(2, '0');
+    ctx.fillStyle = '#1D3412';
+    ctx.font = '900 44px monospace';
+    ctx.fillText(`${mins}:${secs}`, 14, 84);
+
+    ctx.fillStyle = '#0D0706';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`${startLoc} ➔ ${endLoc} (${Math.round(progressPercent)}%)`, 14, 110);
+
+    ctx.fillStyle = '#E5E7EB';
+    ctx.fillRect(14, 122, canvas.width - 28, 10);
+    ctx.fillStyle = '#CA4A6B';
+    ctx.fillRect(14, 122, ((canvas.width - 28) * progressPercent) / 100, 10);
+  }, [isPipActive, secondsLeft, timerPhase, startLoc, endLoc, progressPercent]);
+
+  const togglePictureInPicture = async () => {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+        setIsPipActive(false);
+        return;
+      }
+      const canvas = pipCanvasRef.current;
+      const video = pipVideoRef.current;
+      if (!canvas || !video) return;
+
+      const stream = canvas.captureStream(5);
+      video.srcObject = stream;
+      await video.play();
+      await video.requestPictureInPicture();
+      setIsPipActive(true);
+
+      video.onleavepictureinpicture = () => {
+        setIsPipActive(false);
+      };
+    } catch (err) {
+      alert('Hãy đợi 1 giây rồi bấm lại biểu tượng thu nhỏ nhé!');
+    }
+  };
+
   return (
     <div
       className={`w-full rounded-3xl border-3 border-[#0D0706] p-3 md:p-4 flex flex-col gap-2.5 transition-all ${
@@ -5413,13 +5476,27 @@ function ActiveStudyScreen({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onEndEarly}
-          className="cursor-pointer bg-[#CA4A6B] hover:bg-[#b03c5a] text-white font-black text-xs px-3.5 py-1.5 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase"
-        >
-          Kết Thúc Chuyến Đi Sớm
-        </button>
+        <div className="flex items-center gap-2">
+          {!strictFocusMode && (
+            <button
+              type="button"
+              onClick={togglePictureInPicture}
+              title={isPipActive ? 'Đóng cửa sổ nổi' : 'Thu nhỏ nổi (Picture-in-Picture)'}
+              className={`cursor-pointer p-2 rounded-xl border-2 border-[#0D0706] shadow-[2px_2px_0px_#0D0706] transition-colors ${
+                isPipActive ? 'bg-[#70973F] text-white' : 'bg-white hover:bg-[#CECC93]/50 text-[#0D0706]'
+              }`}
+            >
+              <PictureInPicture2 className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onEndEarly}
+            className="cursor-pointer bg-[#CA4A6B] hover:bg-[#b03c5a] text-white font-black text-xs px-3.5 py-1.5 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase"
+          >
+            Kết Thúc Chuyến Đi Sớm
+          </button>
+        </div>
       </div>
 
       {/* 2. Centered Countdown Timer Area (Directly Below Top Bar) */}
@@ -5689,6 +5766,8 @@ function ActiveStudyScreen({
           </div>
         </div>
       )}
+      <canvas ref={pipCanvasRef} width={300} height={148} className="hidden" />
+      <video ref={pipVideoRef} muted playsInline className="hidden" />
     </div>
   );
 }
