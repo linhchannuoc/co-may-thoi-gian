@@ -5418,6 +5418,12 @@ function ActiveStudyScreen({
   };
 
     const [distractedModalOpen, setDistractedModalOpen] = useState(false);
+    const [, setFsTick] = useState(0);
+    useEffect(() => {
+      const onFsChange = () => setFsTick((n) => n + 1);
+      document.addEventListener('fullscreenchange', onFsChange);
+      return () => document.removeEventListener('fullscreenchange', onFsChange);
+    }, []);
 
   useEffect(() => {
     if (!strictFocusMode) return;
@@ -5694,18 +5700,33 @@ function ActiveStudyScreen({
       style={resolvedScenery?.containerStyle}
     >
       {/* 1. Top Status Bar */}
-            {strictFocusMode && !document.fullscreenElement && (
-        <div className="bg-[#1D3412] text-[#CECC93] px-4 py-2 rounded-xl border-2 border-[#0D0706] flex items-center justify-between gap-2 text-xs font-black">
-          <span>🛡️ Chủ phòng đã bật Chế độ Khóa Tab & Toàn màn hình!</span>
-          <button
-            type="button"
-            onClick={() => document.documentElement.requestFullscreen().catch(() => {})}
-            className="cursor-pointer bg-[#CA4A6B] text-white px-3 py-1 rounded-lg border border-[#0D0706] uppercase text-[11px]"
-          >
-            Bật Toàn Màn Hình
-          </button>
-        </div>
-      )}
+      {strictFocusMode &&
+        tripMode === 'group' &&
+        groupRoom?.hostId !== user?.id &&
+        !document.fullscreenElement && (
+          <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+            <div className="bg-[#FFFDF9] border-3 border-[#0D0706] shadow-[8px_8px_0px_#0D0706] rounded-2xl max-w-sm w-full p-6 text-center space-y-4">
+              <div className="text-4xl">🛡️</div>
+              <h3 className="font-black text-xl text-[#1D3412] uppercase font-zine-display">
+                CHẾ ĐỘ CHỐNG XAO NHÃNG ĐANG BẬT
+              </h3>
+              <p className="text-xs font-bold text-[#0D0706] leading-relaxed">
+                Trưởng đoàn đã bật chế độ khóa tab nghiêm túc. Bạn bắt buộc phải mở Toàn màn hình để tham gia chuyến xe cùng cả nhóm!
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await document.documentElement.requestFullscreen();
+                  } catch (e) {}
+                }}
+                className="cursor-pointer w-full bg-[#CA4A6B] hover:bg-[#b03c5a] text-white font-black text-xs py-3.5 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase"
+              >
+                🛡️ BẬT TOÀN MÀN HÌNH &amp; VÀO HỌC
+              </button>
+            </div>
+          </div>
+        )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0D0706]/30 pb-2">
         <div className="flex items-center gap-2 flex-wrap">
           {tripMode === 'group' && groupRoom?.name && (
