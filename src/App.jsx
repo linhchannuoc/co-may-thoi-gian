@@ -5508,8 +5508,8 @@ function ActiveStudyScreen({
     const carX = mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x;
     const carY = mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y;
 
-    const skinKey = (selectedSkin?.id || '').toLowerCase();
-    const carColor = selectedSkin?.color || '#CA4A6B';
+    const skinKey = (vehicleSkin?.id || '').toLowerCase();
+    const carColor = vehicleSkin?.color || '#CA4A6B';
 
     ctx.save();
     ctx.translate(carX - 24, carY - 30);
@@ -5552,7 +5552,7 @@ function ActiveStudyScreen({
       ctx.beginPath(); ctx.arc(45, 41, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
     ctx.restore();
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme, selectedSkin]);
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme, vehicleSkin]);
 
   const togglePictureInPicture = async () => {
     try {
