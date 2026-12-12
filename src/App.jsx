@@ -5403,17 +5403,20 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    const bgMain = resolvedScenery?.previewBg || resolvedMapTheme?.bgColor || '#FFFDF9';
+    // 1. Nền & màu chữ đồng bộ theo Cảnh quan (resolvedScenery)
+    const bgMain = resolvedScenery?.previewBg || '#FFFDF9';
     const isDarkBg = !resolvedScenery?.isLight;
     const textMain = isDarkBg ? '#FFFBEB' : '#1D3412';
-    const roadBg = resolvedMapTheme?.trackBg || '#FFFFFF';
+
+    // Màu đường & tiến độ đồng bộ theo Giao diện Map (resolvedMapTheme)
+    const roadBg = resolvedMapTheme?.trackBg || '#E2E8F0';
     const roadProgress = resolvedMapTheme?.progressColor || '#70973F';
 
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
     // Lưới tọa độ mờ
-    ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.08)' : 'rgba(13,7,6,0.06)';
+    ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.07)' : 'rgba(13,7,6,0.06)';
     ctx.lineWidth = 1;
     for (let gx = 40; gx < W; gx += 48) {
       ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
@@ -5460,7 +5463,7 @@ function ActiveStudyScreen({
     ctx.font = '900 76px ui-monospace, SFMono-Regular, monospace';
     ctx.fillText(`${pipMins}:${pipSecs}`, 24, 130);
 
-    // Bản đồ đường cong uốn lượn
+    // Cung đường uốn lượn
     const p0 = { x: 85, y: 270 };
     const p1 = { x: 245, y: 170 };
     const p2 = { x: 400, y: 310 };
@@ -5474,7 +5477,6 @@ function ActiveStudyScreen({
       };
     };
 
-    // Viền ngoài con đường
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#0D0706';
     ctx.lineWidth = 28;
@@ -5483,7 +5485,6 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Lòng đường
     ctx.strokeStyle = roadBg;
     ctx.lineWidth = 20;
     ctx.beginPath();
@@ -5491,7 +5492,6 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Quãng đường đã đi
     const t = Math.min(1, Math.max(0, progressPct / 100));
     if (t > 0) {
       ctx.save();
@@ -5508,7 +5508,6 @@ function ActiveStudyScreen({
       ctx.restore();
     }
 
-    // Vạch kẻ đường đứt khúc
     ctx.save();
     ctx.setLineDash([12, 12]);
     ctx.strokeStyle = 'rgba(255,255,255,0.65)';
@@ -5519,12 +5518,11 @@ function ActiveStudyScreen({
     ctx.stroke();
     ctx.restore();
 
-    // VẼ ĐÚNG SỐ CHẤM TRẠM NGHỈ MÀ USER ĐÃ CHỌN (breaksCount)
+    // Các chấm trạm nghỉ màu vàng
     const countStops = Math.max(0, Number(breaksCount) || 0);
     if (countStops > 0) {
       for (let s = 1; s <= countStops; s++) {
-        const stopRatio = s / (countStops + 1);
-        const sp = getPointAt(stopRatio);
+        const sp = getPointAt(s / (countStops + 1));
         ctx.fillStyle = '#CECC93';
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2);
@@ -5535,7 +5533,7 @@ function ActiveStudyScreen({
       }
     }
 
-    // Điểm đầu (Xanh) & Điểm cuối (Đỏ)
+    // Điểm đầu & Điểm cuối
     ctx.fillStyle = '#70973F';
     ctx.beginPath(); ctx.arc(p0.x, p0.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
@@ -5544,7 +5542,6 @@ function ActiveStudyScreen({
     ctx.beginPath(); ctx.arc(p3.x, p3.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
 
-    // Tên 2 tỉnh đầu - cuối
     ctx.fillStyle = textMain;
     ctx.font = '900 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -5552,7 +5549,7 @@ function ActiveStudyScreen({
     ctx.fillText(endLoc, p3.x, p3.y - 22);
     ctx.textAlign = 'left';
 
-    // VẼ ĐÚNG CHIẾC XE THẬT TỪ SVG (Chuẩn namespace http://w3.org)
+    // Vẽ đúng chiếc xe thật bằng Blob URL (hiện 100% trên Chrome/Edge)
     const carPt = getPointAt(t);
     const liveSvgEl = document.querySelector('#active-study-vehicle-icon svg');
     if (liveSvgEl) {
@@ -5563,20 +5560,21 @@ function ActiveStudyScreen({
         clonedSvg.setAttribute('width', '64');
         clonedSvg.setAttribute('height', '64');
         const svgStr = new XMLSerializer().serializeToString(clonedSvg);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
         const img = new Image();
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        img.onload = () => {
+          URL.revokeObjectURL(blobUrl);
+        };
+        img.src = blobUrl;
         pipCachedVehicleImgRef.current = { key: currentKey, img };
       }
       const cachedImg = pipCachedVehicleImgRef.current.img;
       if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {
         ctx.drawImage(cachedImg, carPt.x - 26, carPt.y - 40, 52, 52);
-      } else if (cachedImg) {
-        cachedImg.onload = () => {
-          ctx.drawImage(cachedImg, carPt.x - 26, carPt.y - 40, 52, 52);
-        };
       }
     }
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, resolvedMapTheme, resolvedScenery, resolvedVehicleSkin, breaksCount]);
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, resolvedMapTheme, resolvedScenery, resolvedVehicleSkin, breaksCount]);
 
   const togglePictureInPicture = async () => {
     try {
