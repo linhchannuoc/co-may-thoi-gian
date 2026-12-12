@@ -1855,7 +1855,9 @@ export default function App() {
       )}
 
       {/* HEADER NAVBAR (3 STRICT MAIN TABS) */}
-      <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b-3 border-[#0D0706]">
+      {!(activeScreen === 'study' && strictFocusMode) && (
+        <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b-3 border-[#0D0706]">
+
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 flex items-center justify-between gap-4">
           <div 
             onClick={() => { setCurrentTab('home'); setActiveScreen('main'); }}
@@ -1973,9 +1975,10 @@ export default function App() {
           </div>
         )}
       </header>
+    )}
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 w-full mx-auto max-w-7xl p-4 md:p-6">
+      <main className={`flex-1 w-full mx-auto max-w-7xl p-4 md:p-6 ${activeScreen === 'study' && strictFocusMode ? 'flex flex-col justify-center min-h-screen' : ''}`}>
 
         {/* ACTIVE STUDY INTERFACE */}
         {activeScreen === 'study' ? (
@@ -3595,7 +3598,9 @@ export default function App() {
       {/* ========================================== */}
       {/* FOOTER (GEN Z RETRO / NEO-BRUTALISM)       */}
       {/* ========================================== */}
-      <footer className="mt-12 bg-[#1D3412] text-[#CECC93] border-t-3 border-[#0D0706]">
+      {!(activeScreen === 'study' && strictFocusMode) && (
+        <footer className="mt-12 bg-[#1D3412] text-[#CECC93] border-t-3 border-[#0D0706]">
+
         <div className="caro-strip-pink border-b-2 border-[#0D0706]" />
 
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-10">
@@ -3785,6 +3790,7 @@ export default function App() {
           </div>
         </div>
       </footer>
+    )}
 
       {/* ========================================== */}
       {/* MODALS SECTION                             */}
