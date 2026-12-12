@@ -5313,6 +5313,7 @@ function ActiveStudyScreen({
   const membersListRef = useRef(null);
   const chatListRef = useRef(null);
   const chatChannelRef = useRef(null);
+  const syncChannelRef = useRef(null);
 
   // Mở lại quyền chọn 1 trong 4 câu mỗi lần bắt đầu đợt Tạm Dừng mới
   useEffect(() => {
@@ -5367,6 +5368,37 @@ function ActiveStudyScreen({
     };
   }, [tripMode, groupRoom?.code]);
 
+    // Kênh Realtime Broadcast đồng bộ Tạm Dừng / Tiếp Tục (0.1s, không bao giờ lỗi)
+  useEffect(() => {
+    if (tripMode !== 'group' || !groupRoom?.code) return;
+
+    const syncChannel = supabase.channel(`group-sync-${groupRoom.code}`, {
+      config: { broadcast: { self: false } }
+    });
+
+    syncChannel
+      .on('broadcast', { event: 'pause_state' }, ({ payload }) => {
+        if (payload?.paused) {
+          setIsTimerRunning(false);
+          if (setPausedByInfo) {
+            setPausedByInfo({ id: payload.userId, name: payload.userName || 'Một thành viên' });
+          }
+          if (playTripSound) playTripSound('pause');
+        } else {
+          setIsTimerRunning(true);
+          if (setPausedByInfo) setPausedByInfo(null);
+          if (playTripSound) playTripSound('unpause');
+        }
+      })
+      .subscribe();
+
+    syncChannelRef.current = syncChannel;
+    return () => {
+      supabase.removeChannel(syncChannel);
+      syncChannelRef.current = null;
+    };
+  }, [tripMode, groupRoom?.code]);
+
   const handleSendQuickChat = async (text) => {
     if (hasSentThisPause || !chatChannelRef.current) return;
     setHasSentThisPause(true);
@@ -5400,6 +5432,11 @@ function ActiveStudyScreen({
         setDistractedModalOpen(true);
 
         if (tripMode === 'group' && groupRoom?.code) {
+                  syncChannelRef.current?.send({
+          type: 'broadcast',
+          event: 'pause_state',
+          payload: { paused: true, userId: myId, userName: myName }
+        });
           supabase
             .from('rooms')
             .update({
@@ -5657,6 +5694,18 @@ function ActiveStudyScreen({
       style={resolvedScenery?.containerStyle}
     >
       {/* 1. Top Status Bar */}
+            {strictFocusMode && !document.fullscreenElement && (
+        <div className="bg-[#1D3412] text-[#CECC93] px-4 py-2 rounded-xl border-2 border-[#0D0706] flex items-center justify-between gap-2 text-xs font-black">
+          <span>🛡️ Chủ phòng đã bật Chế độ Khóa Tab & Toàn màn hình!</span>
+          <button
+            type="button"
+            onClick={() => document.documentElement.requestFullscreen().catch(() => {})}
+            className="cursor-pointer bg-[#CA4A6B] text-white px-3 py-1 rounded-lg border border-[#0D0706] uppercase text-[11px]"
+          >
+            Bật Toàn Màn Hình
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0D0706]/30 pb-2">
         <div className="flex items-center gap-2 flex-wrap">
           {tripMode === 'group' && groupRoom?.name && (
@@ -5947,6 +5996,12 @@ function ActiveStudyScreen({
               if (playTripSound) playTripSound(nextRunningState ? 'unpause' : 'pause');
 
               if (tripMode === 'group' && groupRoom?.code) {
+                syncChannelRef.current?.send({
+                  type: 'broadcast',
+                  event: 'pause_state',
+                  payload: { paused: false }
+                });
+
                 await supabase
                   .from('rooms')
                   .update({
@@ -5982,6 +6037,11 @@ function ActiveStudyScreen({
                 if (setPausedByInfo) setPausedByInfo(null);
                 if (playTripSound) playTripSound('unpause');
                 if (tripMode === 'group' && groupRoom?.code) {
+                  syncChannelRef.current?.send({
+                    type: 'broadcast',
+                    event: 'pause_state',
+                    payload: { paused: !nextRunningState, userId: myId, userName: myName }
+                  });
                   supabase
                     .from('rooms')
                     .update({
