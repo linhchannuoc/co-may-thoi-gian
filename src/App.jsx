@@ -5398,16 +5398,14 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1. Nền đồng bộ theo Giao diện bản đồ & Cảnh quan đang chọn
     const isNoelMap = mapTheme?.id === 'map-noel-snow';
     const bgMain = isNoelMap ? '#0B192C' : isLight ? '#FFFDF9' : '#162610';
     const textMain = isNoelMap || !isLight ? '#FFFBEB' : '#1D3412';
-    const textSub = isNoelMap ? '#93C5FD' : isLight ? '#4B5563' : '#CECC93';
 
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
-    // Lưới tọa độ mờ nền bản đồ
+    // Lưới tọa độ mờ
     ctx.strokeStyle = isNoelMap || !isLight ? 'rgba(255,255,255,0.06)' : 'rgba(13,7,6,0.06)';
     ctx.lineWidth = 1;
     for (let gx = 40; gx < W; gx += 48) {
@@ -5417,20 +5415,20 @@ function ActiveStudyScreen({
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
     }
 
-    // Tuyết rơi trang trí nếu đang dùng Bản đồ Đêm Tuyết Noel
+    // Tuyết rơi nếu dùng Bản đồ Đêm Tuyết Noel
     if (isNoelMap) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      [[70, 180], [180, 150], [320, 165], [470, 145], [570, 185], [240, 295], [420, 285]].forEach(([sx, sy]) => {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      [[75, 165], [190, 145], [330, 155], [470, 140], [575, 175], [240, 295], [420, 285]].forEach(([sx, sy]) => {
         ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
       });
     }
 
-    // Viền ngoài khung
+    // Viền ngoài
     ctx.strokeStyle = isNoelMap ? '#EF4444' : isLight ? '#0D0706' : '#CECC93';
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
-    // 2. Nhãn trạng thái & Phần trăm trên cùng
+    // Nhãn trạng thái & Phần trăm
     const pillColor = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
     ctx.fillStyle = pillColor;
     ctx.beginPath();
@@ -5450,25 +5448,19 @@ function ActiveStudyScreen({
     ctx.fillText(`${progressPct}%`, W - 67, 44);
     ctx.textAlign = 'left';
 
-    // 3. Đồng hồ đếm ngược lớn bên trái + Tên cung đường bên phải
+    // Đồng hồ đếm ngược gọn gàng (Đã bỏ chữ địa danh lặp lại bên phải)
     const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = textMain;
-    ctx.font = '900 72px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 126);
+    ctx.font = '900 76px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 130);
 
-    ctx.fillStyle = textSub;
-    ctx.font = 'bold 18px system-ui, sans-serif';
-    ctx.fillText(`📍 ${startLoc}`, 285, 92);
-    ctx.fillText(`🏁 ${endLoc}`, 285, 120);
+    // Bản đồ đường cong mini
+    const p0 = { x: 85, y: 270 };
+    const p1 = { x: 245, y: 170 };
+    const p2 = { x: 400, y: 310 };
+    const p3 = { x: 555, y: 205 };
 
-    // 4. VẼ BẢN ĐỒ ĐƯỜNG CONG UỐN LƯỢN MINI Ở NỬA DƯỚI
-    const p0 = { x: 75, y: 275 };
-    const p1 = { x: 240, y: 175 };
-    const p2 = { x: 400, y: 315 };
-    const p3 = { x: 565, y: 205 };
-
-    // Viền đen ngoài của con đường
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#0D0706';
     ctx.lineWidth = 28;
@@ -5477,7 +5469,6 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Lòng đường màu trắng sáng
     ctx.strokeStyle = isNoelMap ? '#E2E8F0' : '#FFFFFF';
     ctx.lineWidth = 20;
     ctx.beginPath();
@@ -5485,7 +5476,6 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Vạch kẻ đường đứt khúc giữa đường
     ctx.save();
     ctx.setLineDash([12, 12]);
     ctx.strokeStyle = '#9CA3AF';
@@ -5496,7 +5486,7 @@ function ActiveStudyScreen({
     ctx.stroke();
     ctx.restore();
 
-    // Điểm xuất phát (Xanh) & Điểm đích (Đỏ)
+    // Chỉ hiện 2 điểm đầu & điểm cuối + Tên tỉnh tại đúng 2 đầu mút
     ctx.fillStyle = '#70973F';
     ctx.beginPath(); ctx.arc(p0.x, p0.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
@@ -5505,34 +5495,64 @@ function ActiveStudyScreen({
     ctx.beginPath(); ctx.arc(p3.x, p3.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
 
-    // Nhãn tên tỉnh nhỏ ngay dưới 2 điểm mốc
     ctx.fillStyle = textMain;
-    ctx.font = '900 14px system-ui, sans-serif';
+    ctx.font = '900 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(startLoc, p0.x, p0.y + 30);
-    ctx.fillText(endLoc, p3.x, p3.y - 20);
+    ctx.fillText(startLoc, p0.x, p0.y + 32);
+    ctx.fillText(endLoc, p3.x, p3.y - 22);
     ctx.textAlign = 'left';
 
-    // 5. TÍNH TỌA ĐỘ XE CHẠY DỌC THEO ĐƯỜNG CONG BEZIER
+    // Tính tọa độ xe trên cung đường & Vẽ đúng hình skin xe thật (không vòng tròn bao quanh)
     const t = Math.min(1, Math.max(0, progressPct / 100));
     const mt = 1 - t;
     const carX = mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x;
     const carY = mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y;
 
-    // Vẽ huy hiệu xe nổi bật chạy trên cung đường
-    ctx.fillStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.arc(carX, carY, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#0D0706';
-    ctx.stroke();
+    const skinKey = (selectedSkin?.id || '').toLowerCase();
+    const carColor = selectedSkin?.color || '#CA4A6B';
 
-    ctx.font = '22px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(isNoelMap ? '🦌' : '🚗', carX, carY + 8);
-    ctx.textAlign = 'left';
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme]);
+    ctx.save();
+    ctx.translate(carX - 24, carY - 30);
+    ctx.scale(0.85, 0.85);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (skinKey.includes('reindeer')) {
+      // Vẽ đúng chú Tuần Lộc Rudolph Mũi Đỏ chở quà
+      ctx.fillStyle = '#DC2626'; ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(17, 26, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(18, 28, 24, 11); ctx.strokeRect(18, 28, 24, 11);
+      ctx.fillRect(20, 39, 5, 10); ctx.strokeRect(20, 39, 5, 10);
+      ctx.fillRect(36, 39, 5, 10); ctx.strokeRect(36, 39, 5, 10);
+      // Sừng vàng
+      ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(43, 18); ctx.lineTo(40, 8); ctx.moveTo(46, 18); ctx.lineTo(50, 8); ctx.stroke();
+      // Đầu & Mũi đỏ phát sáng
+      ctx.fillStyle = '#D97706'; ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(47, 21, 8, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath(); ctx.arc(55, 21, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (skinKey.includes('sleigh')) {
+      // Vẽ đúng Xe Trượt Tuyết Santa
+      ctx.fillStyle = '#16A34A'; ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 2.5;
+      ctx.fillRect(15, 16, 12, 12); ctx.strokeRect(15, 16, 12, 12);
+      ctx.fillStyle = '#DC2626'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(10, 26, 42, 13, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(8, 45); ctx.lineTo(48, 45); ctx.quadraticCurveTo(56, 45, 56, 37); ctx.stroke();
+    } else {
+      // Vẽ đúng chiếc xe theo màu skin đang chọn
+      ctx.fillStyle = carColor; ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.roundRect(8, 24, 48, 16, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E0F2FE';
+      ctx.beginPath(); ctx.roundRect(16, 14, 30, 12, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1F2937';
+      ctx.beginPath(); ctx.arc(19, 41, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(45, 41, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme, selectedSkin]);
 
   const togglePictureInPicture = async () => {
     try {
