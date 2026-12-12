@@ -1064,6 +1064,7 @@ export default function App() {
   const [breaksCount, setBreaksCount] = useState(1);
   const [breakDurationMins, setBreakDurationMins] = useState(5);
   const [strictFocusMode, setStrictFocusMode] = useState(false);
+  const [pausedByInfo, setPausedByInfo] = useState(null); // { id, name }
 
   // GROUP MODE SPECIFIC STATE
   const [groupRoom, setGroupRoom] = useState(null);
@@ -1118,10 +1119,14 @@ export default function App() {
             showToast('🚀 Trưởng đoàn đã nổ máy! Cả xe cùng xuất phát!');
           } else if (updated.status === 'paused' && activeScreen === 'study') {
             setIsTimerRunning(false);
+            if (updated.paused_by_id) {
+              setPausedByInfo({ id: updated.paused_by_id, name: updated.paused_by_name || 'Một thành viên' });
+            }
             playTripSound('pause');
-            showToast('⏸ Một thành viên vừa tạm dừng chuyến xe!');
-          } else if (updated.status === 'running' && activeScreen === 'study') {
+            showToast(`⏸ ${updated.paused_by_name || 'Một thành viên'} vừa tạm dừng chuyến xe!`);
+            } else if (updated.status === 'running' && activeScreen === 'study') {
             setIsTimerRunning(true);
+            setPausedByInfo(null);
             playTripSound('unpause');
             showToast('▶️ Chuyến xe tiếp tục lăn bánh!');
           }
@@ -1207,6 +1212,7 @@ export default function App() {
       setStudyDurationMins(roomData.study_time);
       setBreaksCount(roomData.breaks_count ?? 0);
       setBreakDurationMins(roomData.break_time ?? 5);
+      setStrictFocusMode(Boolean(roomData.strict_focus_mode));
 
       setGroupRoom({
         code: roomData.code,
@@ -1661,6 +1667,7 @@ export default function App() {
     setTimerPhase('study');
     lastPhaseRef.current = 'study';
     setIsTimerRunning(true);
+    setPausedByInfo(null);
     setActiveScreen('study');
     if (strictFocusMode) {
       try {
@@ -1987,6 +1994,8 @@ export default function App() {
         {activeScreen === 'study' ? (
           <ActiveStudyScreen
             strictFocusMode={strictFocusMode}
+            pausedByInfo={pausedByInfo}
+            setPausedByInfo={setPausedByInfo}
             startLoc={startProvince}
             endLoc={endProvince}
             vehicleType={effectiveGroupTypeObj}
@@ -2602,6 +2611,7 @@ export default function App() {
                   setStudyDurationMins(roomData.study_time);
                   setBreaksCount(roomData.breaks_count ?? 0);
                   setBreakDurationMins(roomData.break_time ?? 5);
+                  setStrictFocusMode(Boolean(roomData.strict_focus_mode));
 
                   setGroupRoom({
                     code: roomData.code,
@@ -3477,6 +3487,7 @@ export default function App() {
                               study_time: studyDurationMins,
                               breaks_count: breaksCount,
                               break_time: breakDurationMins,
+                              strict_focus_mode: strictFocusMode,
                               status: 'waiting'
                             };
                             await supabase.from('rooms').upsert(roomPayload);
@@ -5233,6 +5244,7 @@ function WindingRouteSvg({
 // SUB-COMPONENT: ACTIVE STUDY SCREEN
 // ==========================================
 function ActiveStudyScreen({
+  pausedByInfo = null, setPausedByInfo,
   strictFocusMode = false,
   startLoc,
   endLoc,
@@ -5380,15 +5392,30 @@ function ActiveStudyScreen({
 
     const handleVisibilityChange = () => {
       if (document.hidden && isTimerRunning && timerPhase === 'study') {
+        const myId = user?.id || user?.name;
+        const myName = user?.name || 'Thành viên';
         setIsTimerRunning(false);
+        if (setPausedByInfo) setPausedByInfo({ id: myId, name: myName });
         if (playTripSound) playTripSound('pause');
         setDistractedModalOpen(true);
+
+        if (tripMode === 'group' && groupRoom?.code) {
+          supabase
+            .from('rooms')
+            .update({
+              status: 'paused',
+              paused_by_id: myId,
+              paused_by_name: myName
+            })
+            .eq('code', groupRoom.code)
+            .then();
+        }
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [strictFocusMode, isTimerRunning, timerPhase]);
+  }, [strictFocusMode, isTimerRunning, timerPhase, tripMode, groupRoom?.code, user]);
 
     const pipVideoRef = useRef(null);
   const pipCanvasRef = useRef(null);
@@ -5893,26 +5920,49 @@ function ActiveStudyScreen({
         </div>
       )}
 
-      {/* 4. Bottom Control Bar: Centered Pause / Resume Button */}
+      {/* 4. Bottom Control Bar: Chỉ người đã bấm Tạm Dừng mới được bấm Tiếp Tục */}
       <div className="flex justify-center">
-        <button
-          type="button"
-       onClick={async () => {
-         const nextRunningState = !isTimerRunning;
-         setIsTimerRunning(nextRunningState);
-         if (playTripSound) playTripSound(nextRunningState ? 'unpause' : 'pause');
-         if (tripMode === 'group' && groupRoom?.code) {
-           await supabase
-             .from('rooms')
-             .update({ status: nextRunningState ? 'running' : 'paused' })
-             .eq('code', groupRoom.code);
-         }
-       }}
-          className="cursor-pointer w-full sm:w-auto min-w-[220px] bg-[#CECC93] hover:bg-yellow-200 text-[#0D0706] font-black text-xs md:text-sm py-2 px-7 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase flex items-center justify-center gap-2 transition-transform active:translate-y-0.5"
-        >
-          {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          {isTimerRunning ? 'Tạm Dừng' : 'Tiếp Tục'}
-        </button>
+        {!isTimerRunning &&
+        tripMode === 'group' &&
+        pausedByInfo?.id &&
+        pausedByInfo.id !== (user?.id || user?.name) ? (
+          <div className="bg-[#CECC93]/70 text-[#0D0706] font-black text-xs md:text-sm py-2.5 px-6 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase flex items-center justify-center gap-2">
+            <span>⏳ Đang chờ {pausedByInfo.name} tiếp tục chuyến xe...</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={async () => {
+              const nextRunningState = !isTimerRunning;
+              const myId = user?.id || user?.name;
+              const myName = user?.name || 'Thành viên';
+
+              setIsTimerRunning(nextRunningState);
+              if (!nextRunningState) {
+                if (setPausedByInfo) setPausedByInfo({ id: myId, name: myName });
+              } else {
+                if (setPausedByInfo) setPausedByInfo(null);
+              }
+
+              if (playTripSound) playTripSound(nextRunningState ? 'unpause' : 'pause');
+
+              if (tripMode === 'group' && groupRoom?.code) {
+                await supabase
+                  .from('rooms')
+                  .update({
+                    status: nextRunningState ? 'running' : 'paused',
+                    paused_by_id: nextRunningState ? null : myId,
+                    paused_by_name: nextRunningState ? null : myName
+                  })
+                  .eq('code', groupRoom.code);
+              }
+            }}
+            className="cursor-pointer w-full sm:w-auto min-w-[220px] bg-[#CECC93] hover:bg-yellow-200 text-[#0D0706] font-black text-xs md:text-sm py-2 px-7 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase flex items-center justify-center gap-2 transition-transform active:translate-y-0.5"
+          >
+            {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {isTimerRunning ? 'Tạm Dừng' : 'Tiếp Tục'}
+          </button>
+        )}
       </div>
             {distractedModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
@@ -5929,7 +5979,19 @@ function ActiveStudyScreen({
               onClick={() => {
                 setDistractedModalOpen(false);
                 setIsTimerRunning(true);
+                if (setPausedByInfo) setPausedByInfo(null);
                 if (playTripSound) playTripSound('unpause');
+                if (tripMode === 'group' && groupRoom?.code) {
+                  supabase
+                    .from('rooms')
+                    .update({
+                      status: 'running',
+                      paused_by_id: null,
+                      paused_by_name: null
+                    })
+                    .eq('code', groupRoom.code)
+                    .then();
+                }
                 try {
                   if (strictFocusMode && !document.fullscreenElement) {
                     document.documentElement.requestFullscreen().catch(() => {});
