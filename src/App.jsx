@@ -1778,6 +1778,9 @@ export default function App() {
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
+      if (document.pictureInPictureElement) {
+        document.exitPictureInPicture().catch(() => {});
+      }
     } catch (e) {}
 
         if (user.id) {
@@ -5391,6 +5394,8 @@ function ActiveStudyScreen({
   const pipCanvasRef = useRef(null);
   const [isPipActive, setIsPipActive] = useState(false);
 
+  const pipCachedVehicleImgRef = useRef({ key: '', img: null });
+
   useEffect(() => {
     if (!isPipActive || !pipCanvasRef.current) return;
     const canvas = pipCanvasRef.current;
@@ -5398,17 +5403,16 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1. Lấy đúng màu sắc từ Giao diện bản đồ (mapTheme) đang chọn
     const bgMain = mapTheme?.bgColor || (isLight ? '#FFFDF9' : '#162610');
     const isDarkBg = ['#0B192C', '#0F172A', '#1E1B4B', '#18181B'].includes(bgMain) || !isLight;
     const textMain = mapTheme?.textColor || (isDarkBg ? '#FFFBEB' : '#1D3412');
     const roadBg = mapTheme?.trackBg || '#FFFFFF';
-    const roadProgress = mapTheme?.progressColor || '#CA4A6B';
+    const roadProgress = mapTheme?.progressColor || '#70973F';
 
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
-    // Lưới tọa độ mờ giống bản đồ chính
+    // Lưới tọa độ mờ
     ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.08)' : 'rgba(13,7,6,0.06)';
     ctx.lineWidth = 1;
     for (let gx = 40; gx < W; gx += 48) {
@@ -5418,7 +5422,6 @@ function ActiveStudyScreen({
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
     }
 
-    // Tuyết rơi nếu đang dùng Bản đồ Đêm Tuyết Noel
     if (mapTheme?.id === 'map-noel-snow') {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       [[75, 165], [190, 145], [330, 155], [470, 140], [575, 175], [240, 295], [420, 285]].forEach(([sx, sy]) => {
@@ -5426,12 +5429,11 @@ function ActiveStudyScreen({
       });
     }
 
-    // Viền ngoài khung đồng bộ
     ctx.strokeStyle = '#0D0706';
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
-    // 2. Nhãn trạng thái & Phần trăm
+    // Nhãn trạng thái & Phần trăm
     const pillColor = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
     ctx.fillStyle = pillColor;
     ctx.beginPath();
@@ -5451,20 +5453,28 @@ function ActiveStudyScreen({
     ctx.fillText(`${progressPct}%`, W - 67, 44);
     ctx.textAlign = 'left';
 
-    // 3. Đồng hồ đếm ngược
+    // Đồng hồ đếm ngược (Tối giản, không thêm text thừa)
     const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = textMain;
     ctx.font = '900 76px ui-monospace, SFMono-Regular, monospace';
     ctx.fillText(`${pipMins}:${pipSecs}`, 24, 130);
 
-    // 4. Bản đồ đường cong uốn lượn + Tô màu phần đường đã đi
+    // Bản đồ đường cong uốn lượn
     const p0 = { x: 85, y: 270 };
     const p1 = { x: 245, y: 170 };
     const p2 = { x: 400, y: 310 };
     const p3 = { x: 555, y: 205 };
 
-    // Viền đen ngoài con đường
+    const getPointAt = (st) => {
+      const smt = 1 - st;
+      return {
+        x: smt * smt * smt * p0.x + 3 * smt * smt * st * p1.x + 3 * smt * st * st * p2.x + st * st * st * p3.x,
+        y: smt * smt * smt * p0.y + 3 * smt * smt * st * p1.y + 3 * smt * st * st * p2.y + st * st * st * p3.y
+      };
+    };
+
+    // Viền ngoài con đường
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#0D0706';
     ctx.lineWidth = 28;
@@ -5473,7 +5483,7 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Lòng đường màu nền
+    // Lòng đường
     ctx.strokeStyle = roadBg;
     ctx.lineWidth = 20;
     ctx.beginPath();
@@ -5481,7 +5491,7 @@ function ActiveStudyScreen({
     ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
     ctx.stroke();
 
-    // Tô màu quãng đường đã đi (giống hệt vệt màu đỏ trên bản đồ chính)
+    // Quãng đường đã đi
     const t = Math.min(1, Math.max(0, progressPct / 100));
     if (t > 0) {
       ctx.save();
@@ -5491,11 +5501,8 @@ function ActiveStudyScreen({
       ctx.moveTo(p0.x, p0.y);
       const steps = Math.max(2, Math.round(t * 60));
       for (let i = 1; i <= steps; i++) {
-        const st = (t * i) / steps;
-        const smt = 1 - st;
-        const sx = smt * smt * smt * p0.x + 3 * smt * smt * st * p1.x + 3 * smt * st * st * p2.x + st * st * st * p3.x;
-        const sy = smt * smt * smt * p0.y + 3 * smt * smt * st * p1.y + 3 * smt * st * st * p2.y + st * st * st * p3.y;
-        ctx.lineTo(sx, sy);
+        const pt = getPointAt((t * i) / steps);
+        ctx.lineTo(pt.x, pt.y);
       }
       ctx.stroke();
       ctx.restore();
@@ -5512,6 +5519,22 @@ function ActiveStudyScreen({
     ctx.stroke();
     ctx.restore();
 
+    // VẼ CÁC CHẤM TRẠM NGHỈ MÀU VÀNG NGAY TRÊN ĐƯỜNG (Giống hệt bản đồ chính)
+    const totalStopsCount = typeof totalStops === 'number' ? totalStops : (typeof totalBreaks === 'number' ? totalBreaks : 0);
+    if (totalStopsCount > 0) {
+      for (let s = 1; s <= totalStopsCount; s++) {
+        const stopRatio = s / (totalStopsCount + 1);
+        const sp = getPointAt(stopRatio);
+        ctx.fillStyle = '#CECC93';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0D0706';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
     // Điểm đầu (Xanh) & Điểm cuối (Đỏ)
     ctx.fillStyle = '#70973F';
     ctx.beginPath(); ctx.arc(p0.x, p0.y, 12, 0, Math.PI * 2); ctx.fill();
@@ -5521,7 +5544,7 @@ function ActiveStudyScreen({
     ctx.beginPath(); ctx.arc(p3.x, p3.y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
 
-    // Nhãn tên 2 điểm đầu - cuối
+    // Tên 2 tỉnh đầu - cuối
     ctx.fillStyle = textMain;
     ctx.font = '900 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -5529,21 +5552,26 @@ function ActiveStudyScreen({
     ctx.fillText(endLoc, p3.x, p3.y - 22);
     ctx.textAlign = 'left';
 
-    // 5. Lấy trực tiếp ảnh SVG của chiếc xe đang chạy trên bản đồ chính vẽ lên PiP
-    const mt = 1 - t;
-    const carX = mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x;
-    const carY = mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y;
-
-    const liveVehicleGroup = document.querySelector('#active-study-vehicle-icon');
-    if (liveVehicleGroup) {
-      const innerHtml = new XMLSerializer().serializeToString(liveVehicleGroup);
-      const fullSvg = `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64">${innerHtml}</svg>`;
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg);
-      if (img.complete) {
-        ctx.drawImage(img, carX - 28, carY - 40, 56, 56);
-      } else {
-        img.onload = () => ctx.drawImage(img, carX - 28, carY - 40, 56, 56);
+    // VẼ ĐÚNG CHIẾC XE THẬT TỪ SVG (Cache sẵn để không bị chớp/mất hình mỗi giây)
+    const carPt = getPointAt(t);
+    const liveSvgEl = document.querySelector('#active-study-vehicle-icon svg');
+    if (liveSvgEl) {
+      const currentKey = `${vehicleSkin?.id || ''}-${vehicleSkin?.color || ''}`;
+      if (pipCachedVehicleImgRef.current.key !== currentKey || !pipCachedVehicleImgRef.current.img) {
+        const clonedSvg = liveSvgEl.cloneNode(true);
+        clonedSvg.setAttribute('xmlns', 'http://w3.org');
+        const svgStr = new XMLSerializer().serializeToString(clonedSvg);
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        pipCachedVehicleImgRef.current = { key: currentKey, img };
+      }
+      const cachedImg = pipCachedVehicleImgRef.current.img;
+      if (cachedImg && cachedImg.complete && cachedImg.naturalWidth > 0) {
+        ctx.drawImage(cachedImg, carPt.x - 26, carPt.y - 40, 52, 52);
+      } else if (cachedImg) {
+        cachedImg.onload = () => {
+          ctx.drawImage(cachedImg, carPt.x - 26, carPt.y - 40, 52, 52);
+        };
       }
     }
   }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme, vehicleSkin]);
@@ -5626,7 +5654,12 @@ function ActiveStudyScreen({
           )}
           <button
             type="button"
-            onClick={onEndEarly}
+            onClick={() => {
+              if (document.pictureInPictureElement) {
+                document.exitPictureInPicture().catch(() => {});
+              }
+              onEndEarly();
+            }}
             className="cursor-pointer bg-[#CA4A6B] hover:bg-[#b03c5a] text-white font-black text-xs px-3.5 py-1.5 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase"
           >
             Kết Thúc Chuyến Đi Sớm
