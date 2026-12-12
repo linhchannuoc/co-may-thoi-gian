@@ -5409,8 +5409,8 @@ function ActiveStudyScreen({
     ctx.font = 'bold 11px sans-serif';
     ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 22, 29);
 
-    const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-    const secs = String(secondsLeft % 60).padStart(2, '0');
+    const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+    const secs = String(remainingSeconds % 60).padStart(2, '0');
     ctx.fillStyle = '#1D3412';
     ctx.font = '900 44px monospace';
     ctx.fillText(`${mins}:${secs}`, 14, 84);
@@ -5423,7 +5423,7 @@ function ActiveStudyScreen({
     ctx.fillRect(14, 122, canvas.width - 28, 10);
     ctx.fillStyle = '#CA4A6B';
     ctx.fillRect(14, 122, ((canvas.width - 28) * progressPercent) / 100, 10);
-  }, [isPipActive, secondsLeft, timerPhase, startLoc, endLoc, progressPercent]);
+  }, [isPipActive, remainingSeconds, timerPhase, startLoc, endLoc, progressPercent]);
 
   const togglePictureInPicture = async () => {
     try {
