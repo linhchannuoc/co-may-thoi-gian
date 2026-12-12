@@ -137,6 +137,20 @@ const VEHICLE_SKINS_DATA = [
     desc: 'Siêu mô tô phân khối lớn Ducati đỏ thể thao đầy uy lực.'
   },
 
+    {
+    id: 'bike-noel-reindeer',
+    typeId: 'motorbike',
+    typeName: 'Xe máy',
+    name: 'Xe máy — Tuần Lộc Rudolph Mũi Đỏ 🎄',
+    shortName: 'Tuần Lộc Rudolph',
+    accessType: 'coin',
+    isNoelLimited: true,
+    price: 299,
+    color: '#B45309',
+    bgColor: '#FEF2F2',
+    desc: '🎄 LIMITED NOEL: Tuần lộc mũi đỏ phát sáng chở túi quà Giáng Sinh.'
+  },
+
   // --- Ô TÔ 4 CHỖ (1-4 người: Free mặc định + Coin skins) ---
   {
     id: 'vios_red',
@@ -197,6 +211,20 @@ const VEHICLE_SKINS_DATA = [
     color: '#F472B6',
     bgColor: '#FCE7F3',
     desc: 'Siêu phẩm Porsche 911 GT3 sắc hồng pastel cực hiếm.'
+  },
+
+    {
+    id: 'car4-noel-sleigh',
+    typeId: 'car4',
+    typeName: 'Ô tô 4 chỗ',
+    name: 'Ô tô 4 chỗ — Xe Trượt Tuyết Ông Già Noel 🎅',
+    shortName: 'Xe Tuyết Santa',
+    accessType: 'coin',
+    isNoelLimited: true,
+    price: 499,
+    color: '#DC2626',
+    bgColor: '#FEF2F2',
+    desc: '🎄 LIMITED NOEL: Cỗ xe trượt tuyết đỏ viền vàng chất đầy hộp quà.'
   },
 
   // --- Ô TÔ 7 CHỖ (1-7 người: 100% PREMIUM) ---
@@ -427,6 +455,20 @@ const MAP_THEMES = [
     progressColor: '#18181B',
     textColor: '#18181B',
     desc: 'Đặc quyền Premium: Phong cách trang truyện tranh Nhật Bản tương phản đen trắng cực chất.'
+  },
+
+    {
+    id: 'map-noel-snow',
+    title: 'Giao Diện Đêm Tuyết Giáng Sinh 🎄',
+    accessType: 'coin',
+    isNoelLimited: true,
+    price: 399,
+    bgColor: '#0B192C',
+    borderStyle: 'border-red-500',
+    trackBg: '#E2E8F0',
+    progressColor: '#EF4444',
+    textColor: '#FFFFFF',
+    desc: '🎄 LIMITED NOEL: Bầu trời đêm tuyết rơi trắng xóa cùng cây thông Noel lấp lánh.'
   }
 ];
 
@@ -655,6 +697,33 @@ const STUDY_SCENERIES = [
       backgroundSize: '24px 24px'
     },
     desc: 'Đặc quyền Premium: Sắc xanh trà Nhật Bản thanh tịnh giúp giữ tâm trí bình tĩnh.'
+  },
+
+    {
+    id: 'scenery-noel-fireplace',
+    title: 'Lò Sưởi Ấm Áp Đêm Đông 🎅',
+    accessType: 'coin',
+    isNoelLimited: true,
+    price: 349,
+    icon: '🎄',
+    isLight: false,
+    previewBg: '#451A03',
+    accentColor: '#FBBF24',
+    markerBg: '#FEF08A',
+    cardClass: 'bg-[#3B170A] text-[#FFFBEB] border-[#F59E0B]/70',
+    subBoxClass: 'bg-[#542210] text-[#FDE68A] border-[#F59E0B]/45',
+    subBoxAltClass: 'bg-[#7F1D1D] text-[#FECACA] border-[#F87171]/50',
+    titleColorClass: 'text-[#FDE68A]',
+    mutedTextClass: 'text-[#FCD34D]/80',
+    timerTextClass: 'text-[#FFFFFF]',
+    accentTextClass: 'text-[#FB7185]',
+    containerStyle: {
+      backgroundColor: '#290E05',
+      backgroundImage:
+        'radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.35) 0%, rgba(185, 28, 28, 0.22) 45%, transparent 75%), radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px)',
+      backgroundSize: '100% 100%, 26px 26px'
+    },
+    desc: '🎄 LIMITED NOEL: Ánh lửa lò sưởi bập bùng ấm cúng giữa đêm tuyết rơi.'
   }
 ];
 
@@ -4875,6 +4944,35 @@ function WindingRouteSvg({
         style={fullHeight ? undefined : { height: `${height}px` }}
         preserveAspectRatio="xMidYMid meet"
       >
+
+                {/* Hiệu ứng Tuyết Rơi & Cây Thông Noel khi dùng Giao Diện Đêm Tuyết Giáng Sinh */}
+        {mapTheme?.id === 'map-noel-snow' && (
+          <g>
+            {[, [120, 40], [210, 22], [295, 35], [385, 20], [460, 42], [550, 26], [630, 38],
+, [185, 162], [275, 150], [370, 165], [450, 152], [580, 160]
+            ].map(([cx, cy], idx) => (
+              <circle key={idx} cx={cx} cy={cy} r={idx % 2 === 0 ? 2.8 : 1.8} fill="#FFFFFF" opacity="0.85" />
+            ))}
+            {/* Cây thông Noel góc trái trên & góc phải dưới */}
+            <g transform="translate(150, 32)">
+              <polygon points="0,-16 -12,2 12,2" fill="#15803D" stroke="#0D0706" strokeWidth="1.8" />
+              <polygon points="0,-8 -15,12 15,12" fill="#16A34A" stroke="#0D0706" strokeWidth="1.8" />
+              <rect x="-3" y="12" width="6" height="6" fill="#78350F" />
+              <circle cx="0" cy="-17" r="3" fill="#FACC15" />
+              <circle cx="-4" cy="4" r="1.8" fill="#EF4444" />
+              <circle cx="5" cy="8" r="1.8" fill="#FACC15" />
+            </g>
+            <g transform="translate(525, 148)">
+              <polygon points="0,-16 -12,2 12,2" fill="#15803D" stroke="#0D0706" strokeWidth="1.8" />
+              <polygon points="0,-8 -15,12 15,12" fill="#16A34A" stroke="#0D0706" strokeWidth="1.8" />
+              <rect x="-3" y="12" width="6" height="6" fill="#78350F" />
+              <circle cx="0" cy="-17" r="3" fill="#FACC15" />
+              <circle cx="4" cy="3" r="1.8" fill="#EF4444" />
+              <circle cx="-5" cy="8" r="1.8" fill="#38BDF8" />
+            </g>
+          </g>
+        )}
+
         {/* Subtle topographic grid lines */}
         <g opacity="0.12" stroke={textColor} strokeWidth="1">
           <line x1="0" y1="46" x2="680" y2="46" />
@@ -5474,6 +5572,46 @@ function ActiveStudyScreen({
 function VehicleSvgIcon({ typeId, skinId = '', color = '#CA4A6B', size = 36 }) {
   const id = (skinId || '').toLowerCase();
 
+    // Skin Noel 1: Tuần Lộc Rudolph Mũi Đỏ chở quà
+  if (id.includes('reindeer')) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+        {/* Túi quà đỏ sau lưng */}
+        <path d="M12 30C10 23 18 19 23 24L25 32H13L12 30Z" fill="#DC2626" stroke="#0D0706" strokeWidth="3" />
+        {/* Thân & chân tuần lộc */}
+        <path d="M17 31H39L43 20H49L47 32L49 48H44L42 38H24L21 48H16L19 37L17 31Z" fill="#B45309" stroke="#0D0706" strokeWidth="3" strokeLinejoin="round" />
+        {/* Khăn choàng cổ xanh lá Noel */}
+        <path d="M38 26L46 28L44 33L37 31Z" fill="#15803D" stroke="#0D0706" strokeWidth="2.2" />
+        {/* Sừng tuần lộc vàng */}
+        <path d="M43 19L40 10M40 14L36 12M46 19L49 10M48 14L52 12" stroke="#FBBF24" strokeWidth="2.8" strokeLinecap="round" />
+        {/* Đầu & Mũi đỏ phát sáng */}
+        <ellipse cx="47" cy="21" rx="7" ry="5.5" fill="#D97706" stroke="#0D0706" strokeWidth="3" />
+        <circle cx="46" cy="20" r="1.6" fill="#0D0706" />
+        <circle cx="54" cy="21" r="3.5" fill="#EF4444" stroke="#0D0706" strokeWidth="2.2" />
+      </svg>
+    );
+  }
+
+  // Skin Noel 2: Xe Trượt Tuyết Ông Già Noel chất đầy quà
+  if (id.includes('sleigh')) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
+        {/* Hộp quà chất đầy trên xe */}
+        <rect x="15" y="18" width="11" height="11" rx="1.5" fill="#16A34A" stroke="#0D0706" strokeWidth="2.5" />
+        <line x1="20.5" y1="18" x2="20.5" y2="29" stroke="#FACC15" strokeWidth="2.2" />
+        <rect x="27" y="21" width="10" height="9" rx="1.5" fill="#2563EB" stroke="#0D0706" strokeWidth="2.5" />
+        <line x1="32" y1="21" x2="32" y2="30" stroke="#FFFFFF" strokeWidth="2" />
+        {/* Thân xe trượt tuyết đỏ viền vàng */}
+        <path d="M9 27C9 23 14 23 15 28H42C45 24 52 24 53 30C53 35 47 38 40 38H15C11 38 9 33 9 27Z" fill="#DC2626" stroke="#0D0706" strokeWidth="3.2" strokeLinejoin="round" />
+        <path d="M12 31H49" stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round" />
+        {/* Thanh trượt tuyết cong màu vàng kim */}
+        <path d="M7 45H48C53 45 57 41 56 37" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+        <line x1="18" y1="38" x2="16" y2="45" stroke="#0D0706" strokeWidth="3" />
+        <line x1="40" y1="38" x2="42" y2="45" stroke="#0D0706" strokeWidth="3" />
+      </svg>
+    );
+  }
+
   // 1. Dòng xe tay ga cổ điển (vespa): yếm trước cong và đèn tròn
   if (id.includes('vespa')) {
     return (
@@ -5921,6 +6059,12 @@ function ShopTab({
                   </div>
 
                   <div>
+                    {skin.isNoelLimited && (
+                      <span className="inline-block bg-[#DC2626] text-white text-[9px] font-black px-2 py-0.5 rounded border border-[#0D0706] uppercase mb-1">
+                        🎄 LIMITED NOEL
+                      </span>
+                    )}
+
                     <h3 className="font-black text-sm text-[#1D3412]">{skin.name}</h3>
                     <p className="text-xs text-gray-600 font-semibold mt-1">{skin.desc}</p>
                   </div>
@@ -6002,6 +6146,12 @@ function ShopTab({
                   </div>
 
                   <div>
+                    {theme.isNoelLimited && (
+                      <span className="inline-block bg-[#DC2626] text-white text-[9px] font-black px-2 py-0.5 rounded border border-[#0D0706] uppercase mb-1">
+                        🎄 LIMITED NOEL
+                      </span>
+                    )}
+
                     <h3 className="font-black text-sm text-[#1D3412]">{theme.title}</h3>
                     <p className="text-xs text-gray-600 font-semibold mt-1">{theme.desc}</p>
                   </div>
@@ -6080,6 +6230,12 @@ function ShopTab({
                   </div>
 
                   <div>
+                    {sc.isNoelLimited && (
+                      <span className="inline-block bg-[#DC2626] text-white text-[9px] font-black px-2 py-0.5 rounded border border-[#0D0706] uppercase mb-1">
+                        🎄 LIMITED NOEL
+                      </span>
+                    )}
+                    
                     <h3 className="font-black text-sm text-[#1D3412]">{sc.title}</h3>
                     <p className="text-xs text-gray-600 font-semibold mt-1">{sc.desc}</p>
                   </div>
