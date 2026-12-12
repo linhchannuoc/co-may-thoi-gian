@@ -1459,7 +1459,7 @@ export default function App() {
     if (skinsInType.length > 0) {
       const defaultSkin =
         skinsInType.find(s => s.accessType === 'free') ||
-        skinsInType.find(s => ownedItems.includes(s.id) || (s.accessType === 'premium' && user.isPremium)) ||
+        skinsInType.find(s => ownedItems.includes(s.id) || (s.accessType === 'premium' || user.isPremium)) ||
         skinsInType[0];
       setSelectedSkinId(defaultSkin.id);
     }
@@ -2818,7 +2818,7 @@ export default function App() {
                       <div className="overflow-x-auto pt-2 pb-2">
                         <div className="flex items-stretch min-w-max space-x-3">
                           {VEHICLE_SKINS_DATA.filter(s => s.typeId === selectedVehicleTypeId).map(skin => {
-                            const isOwned = ownedItems.includes(skin.id) || skin.accessType === 'free';
+                            const isOwned = ownedItems.includes(skin.id) || skin.accessType === 'free' || user.isPremium;
                             const isSelected = selectedSkinId === skin.id;
                             const isPremiumItem = skin.accessType === 'premium';
                             const isUnlocked = isOwned || (isPremiumItem && user.isPremium);
@@ -2944,7 +2944,7 @@ export default function App() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {MAP_THEMES.map(theme => {
-                        const isOwned = ownedItems.includes(theme.id) || theme.accessType === 'free' || (theme.accessType === 'premium' && user.isPremium);
+                        const isOwned = ownedItems.includes(theme.id) || theme.accessType === 'free' || (theme.accessType === 'premium' || user.isPremium);
                         const isSelected = selectedMapThemeId === theme.id;
                         const isPremiumTheme = theme.accessType === 'premium';
                         const canAfford = theme.accessType === 'coin' && user.coins >= theme.price;
@@ -3073,7 +3073,7 @@ export default function App() {
                         const isOwned =
                           ownedItems.includes(scenery.id) ||
                           scenery.accessType === 'free' ||
-                          (scenery.accessType === 'premium' && user.isPremium);
+                          (scenery.accessType === 'premium' || user.isPremium);
                         const isSelected = selectedSceneryId === scenery.id;
                         const isPremiumScenery = scenery.accessType === 'premium';
                         const canAfford = scenery.accessType === 'coin' && user.coins >= scenery.price;
@@ -4246,19 +4246,19 @@ function ProfileTab({
   // Unified Collection Items across all 3 categories (Showcase only, no equip buttons)
   const collectionSkins = useMemo(() => {
     return VEHICLE_SKINS_DATA.filter(
-      s => ownedItems.includes(s.id) || s.accessType === 'free' || (s.accessType === 'premium' && user.isPremium)
+      s => ownedItems.includes(s.id) || s.accessType === 'free' || (s.accessType === 'premium' || user.isPremium)
     );
   }, [ownedItems, user.isPremium]);
 
   const collectionThemes = useMemo(() => {
     return MAP_THEMES.filter(
-      t => ownedItems.includes(t.id) || t.accessType === 'free' || (t.accessType === 'premium' && user.isPremium)
+      t => ownedItems.includes(t.id) || t.accessType === 'free' || (t.accessType === 'premium' || user.isPremium)
     );
   }, [ownedItems, user.isPremium]);
 
   const collectionSceneries = useMemo(() => {
     return STUDY_SCENERIES.filter(
-      sc => ownedItems.includes(sc.id) || sc.accessType === 'free' || (sc.accessType === 'premium' && user.isPremium)
+      sc => ownedItems.includes(sc.id) || sc.accessType === 'free' || (sc.accessType === 'premium' || user.isPremium)
     );
   }, [ownedItems, user.isPremium]);
 
@@ -6549,7 +6549,7 @@ function ShopTab({
       {shopCategory === 'skins' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {VEHICLE_SKINS_DATA.map(skin => {
-            const isOwned = ownedItems.includes(skin.id) || skin.accessType === 'free' || (skin.accessType === 'premium' && user.isPremium);
+            const isOwned = ownedItems.includes(skin.id) || skin.accessType === 'free' || (skin.accessType === 'premium' || user.isPremium);
             const isPremiumOnly = skin.accessType === 'premium';
 
             return (
@@ -6639,7 +6639,7 @@ function ShopTab({
       {shopCategory === 'themes' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {MAP_THEMES.map(theme => {
-            const isOwned = ownedItems.includes(theme.id) || theme.accessType === 'free' || (theme.accessType === 'premium' && user.isPremium);
+            const isOwned = ownedItems.includes(theme.id) || theme.accessType === 'free' || (theme.accessType === 'premium' || user.isPremium);
             const isPremiumOnly = theme.accessType === 'premium';
 
             return (
@@ -6726,7 +6726,7 @@ function ShopTab({
       {shopCategory === 'sceneries' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {STUDY_SCENERIES.map(sc => {
-            const isOwned = ownedItems.includes(sc.id) || sc.accessType === 'free' || (sc.accessType === 'premium' && user.isPremium);
+            const isOwned = ownedItems.includes(sc.id) || sc.accessType === 'free' || (sc.accessType === 'premium' || user.isPremium);
             const isPremiumOnly = sc.accessType === 'premium';
 
             return (
