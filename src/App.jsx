@@ -1063,6 +1063,7 @@ export default function App() {
   const [studyDurationMins, setStudyDurationMins] = useState(25);
   const [breaksCount, setBreaksCount] = useState(1);
   const [breakDurationMins, setBreakDurationMins] = useState(5);
+  const [strictFocusMode, setStrictFocusMode] = useState(false);
 
   // GROUP MODE SPECIFIC STATE
   const [groupRoom, setGroupRoom] = useState(null);
@@ -1661,6 +1662,13 @@ export default function App() {
     lastPhaseRef.current = 'study';
     setIsTimerRunning(true);
     setActiveScreen('study');
+    if (strictFocusMode) {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
     showToast('🚀 Hành trình bắt đầu! Chúc bạn giữ vững tập trung.');
   };
 
@@ -1766,6 +1774,12 @@ export default function App() {
       streak: newStreak
     });
     setActiveScreen('completion');
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+
         if (user.id) {
       const updatedCoins = isFullCompleted ? user.coins + coinsEarned : user.coins;
       const updatedMaxStreak = Math.max(user.maxStreak, newStreak);
@@ -1966,6 +1980,7 @@ export default function App() {
         {/* ACTIVE STUDY INTERFACE */}
         {activeScreen === 'study' ? (
           <ActiveStudyScreen
+            strictFocusMode={strictFocusMode}
             startLoc={startProvince}
             endLoc={endProvince}
             vehicleType={effectiveGroupTypeObj}
@@ -3188,6 +3203,34 @@ export default function App() {
                         <option value={15}>15 phút / trạm</option>
                       </select>
                     </div>
+                  </div>
+
+                  {/* CHẾ ĐỘ CHỐNG XAO NHÃNG (BẬT/TẮT TRƯỚC KHI XUẤT VÉ) */}
+                  <div
+                    onClick={() => setStrictFocusMode((prev) => !prev)}
+                    className={`cursor-pointer p-4 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] flex items-center justify-between gap-4 transition-colors ${
+                      strictFocusMode ? 'bg-[#1D3412] text-white' : 'bg-white hover:bg-[#CECC93]/30 text-[#0D0706]'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <p className={`font-black text-xs uppercase flex items-center gap-1.5 ${strictFocusMode ? 'text-[#CECC93]' : 'text-[#1D3412]'}`}>
+                        🛡️ Chế Độ Chống Xao Nhãng (Khóa Tab &amp; Toàn Màn Hình)
+                      </p>
+                      <p className={`text-[11px] font-bold ${strictFocusMode ? 'text-white/85' : 'text-gray-600'}`}>
+                        {strictFocusMode
+                          ? 'ĐANG BẬT: Tự động mở toàn màn hình khi xuất phát & tạm dừng xe nếu bạn rời tab.'
+                          : 'ĐANG TẮT: Thoải mái chuyển tab tra tài liệu trong lúc học.'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`w-14 h-8 rounded-full border-2 border-[#0D0706] p-1 transition-colors shrink-0 flex items-center ${
+                        strictFocusMode ? 'bg-[#70973F] justify-end' : 'bg-gray-300 justify-start'
+                      }`}
+                    >
+                      <span className="w-5 h-5 rounded-full bg-white border-2 border-[#0D0706] block" />
+                    </button>
                   </div>
 
                   {/* TOTAL TIME SUMMARY & NEXT BUTTON */}
@@ -5162,6 +5205,7 @@ function WindingRouteSvg({
 // SUB-COMPONENT: ACTIVE STUDY SCREEN
 // ==========================================
 function ActiveStudyScreen({
+  strictFocusMode = false,
   startLoc,
   endLoc,
   vehicleType,
@@ -5300,6 +5344,23 @@ function ActiveStudyScreen({
       payload: msgPayload
     });
   };
+
+    const [distractedModalOpen, setDistractedModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!strictFocusMode) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && isTimerRunning && timerPhase === 'study') {
+        setIsTimerRunning(false);
+        if (playTripSound) playTripSound('pause');
+        setDistractedModalOpen(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [strictFocusMode, isTimerRunning, timerPhase]);
 
   return (
     <div
@@ -5574,6 +5635,35 @@ function ActiveStudyScreen({
           {isTimerRunning ? 'Tạm Dừng' : 'Tiếp Tục'}
         </button>
       </div>
+            {distractedModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#FFFDF9] border-3 border-[#0D0706] shadow-[8px_8px_0px_#0D0706] rounded-2xl max-w-sm w-full p-6 text-center space-y-4 animate-scaleUp">
+            <div className="text-4xl">🚨</div>
+            <h3 className="font-black text-xl text-[#CA4A6B] uppercase font-zine-display">
+              TUÝT CÒI! BẠN VỪA RẼ NGANG!
+            </h3>
+            <p className="text-xs font-bold text-[#0D0706] leading-relaxed">
+              Chuyến xe đã tự động tấp lề tạm dừng khi bạn rời khỏi tab học tập. Quay lại tay lái để tiếp tục hành trình nhé!
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setDistractedModalOpen(false);
+                setIsTimerRunning(true);
+                if (playTripSound) playTripSound('unpause');
+                try {
+                  if (strictFocusMode && !document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                  }
+                } catch (e) {}
+              }}
+              className="cursor-pointer w-full bg-[#70973F] hover:bg-[#5f8234] text-white font-black text-xs py-3 rounded-xl border-2 border-[#0D0706] shadow-[3px_3px_0px_#0D0706] uppercase"
+            >
+              ▶ QUAY LẠI HỌC TIẾP
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
