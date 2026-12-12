@@ -5398,81 +5398,141 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    // 1. Nền đồng bộ theo Cảnh quan đang chọn
-    const bgMain = isLight ? '#FFFDF9' : '#162610';
-    const textMain = isLight ? '#1D3412' : '#FFFBEB';
-    const textSub = isLight ? '#4B5563' : '#CECC93';
-    const trackBg = isLight ? '#E5E7EB' : '#293F1E';
+    // 1. Nền đồng bộ theo Giao diện bản đồ & Cảnh quan đang chọn
+    const isNoelMap = mapTheme?.id === 'map-noel-snow';
+    const bgMain = isNoelMap ? '#0B192C' : isLight ? '#FFFDF9' : '#162610';
+    const textMain = isNoelMap || !isLight ? '#FFFBEB' : '#1D3412';
+    const textSub = isNoelMap ? '#93C5FD' : isLight ? '#4B5563' : '#CECC93';
 
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Viền bo góc phong cách Retro Neo-Brutalism
-    ctx.strokeStyle = isLight ? '#0D0706' : '#CECC93';
+    // Lưới tọa độ mờ nền bản đồ
+    ctx.strokeStyle = isNoelMap || !isLight ? 'rgba(255,255,255,0.06)' : 'rgba(13,7,6,0.06)';
+    ctx.lineWidth = 1;
+    for (let gx = 40; gx < W; gx += 48) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (let gy = 40; gy < H; gy += 48) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Tuyết rơi trang trí nếu đang dùng Bản đồ Đêm Tuyết Noel
+    if (isNoelMap) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      [[70, 180], [180, 150], [320, 165], [470, 145], [570, 185], [240, 295], [420, 285]].forEach(([sx, sy]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    // Viền ngoài khung
+    ctx.strokeStyle = isNoelMap ? '#EF4444' : isLight ? '#0D0706' : '#CECC93';
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
-    // 3. Nhãn trạng thái bo tròn góc trái trên
+    // 2. Nhãn trạng thái & Phần trăm trên cùng
     const pillColor = timerPhase === 'study' ? '#70973F' : '#CA4A6B';
     ctx.fillStyle = pillColor;
     ctx.beginPath();
-    ctx.roundRect(24, 22, 230, 38, 12);
+    ctx.roundRect(24, 20, 224, 36, 10);
     ctx.fill();
-
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 40, 47);
+    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 38, 44);
 
-    // 4. Huy hiệu phần trăm ở góc phải trên
-    ctx.fillStyle = isLight ? '#CECC93' : '#293F1E';
+    ctx.fillStyle = isNoelMap ? '#1E3A8A' : isLight ? '#CECC93' : '#293F1E';
     ctx.beginPath();
-    ctx.roundRect(W - 114, 22, 90, 38, 12);
+    ctx.roundRect(W - 110, 20, 86, 36, 10);
     ctx.fill();
     ctx.fillStyle = textMain;
     ctx.font = '900 18px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${progressPct}%`, W - 69, 47);
+    ctx.fillText(`${progressPct}%`, W - 67, 44);
     ctx.textAlign = 'left';
 
-    // 5. Đồng hồ đếm ngược cỡ lớn sắc nét ở trung tâm
+    // 3. Đồng hồ đếm ngược lớn bên trái + Tên cung đường bên phải
     const pipMins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = textMain;
-    ctx.font = '900 94px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 152);
+    ctx.font = '900 72px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillText(`${pipMins}:${pipSecs}`, 24, 126);
 
-    // 6. Lộ trình tỉnh đi -> tỉnh đến
     ctx.fillStyle = textSub;
-    ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`📍 ${startLoc}  ➔  🏁 ${endLoc}`, 24, 198);
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    ctx.fillText(`📍 ${startLoc}`, 285, 92);
+    ctx.fillText(`🏁 ${endLoc}`, 285, 120);
 
-    // 7. Đường chạy mini & Biểu tượng xe di chuyển theo tiến độ
-    const barX = 24;
-    const barY = 236;
-    const barW = W - 48;
-    const barH = 18;
+    // 4. VẼ BẢN ĐỒ ĐƯỜNG CONG UỐN LƯỢN MINI Ở NỬA DƯỚI
+    const p0 = { x: 75, y: 275 };
+    const p1 = { x: 240, y: 175 };
+    const p2 = { x: 400, y: 315 };
+    const p3 = { x: 565, y: 205 };
 
-    ctx.fillStyle = trackBg;
+    // Viền đen ngoài của con đường
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#0D0706';
+    ctx.lineWidth = 28;
     ctx.beginPath();
-    ctx.roundRect(barX, barY, barW, barH, 9);
-    ctx.fill();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    ctx.stroke();
 
-    const fillW = Math.max(18, (barW * progressPct) / 100);
+    // Lòng đường màu trắng sáng
+    ctx.strokeStyle = isNoelMap ? '#E2E8F0' : '#FFFFFF';
+    ctx.lineWidth = 20;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    ctx.stroke();
+
+    // Vạch kẻ đường đứt khúc giữa đường
+    ctx.save();
+    ctx.setLineDash([12, 12]);
+    ctx.strokeStyle = '#9CA3AF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Điểm xuất phát (Xanh) & Điểm đích (Đỏ)
+    ctx.fillStyle = '#70973F';
+    ctx.beginPath(); ctx.arc(p0.x, p0.y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
+
     ctx.fillStyle = '#CA4A6B';
-    ctx.beginPath();
-    ctx.roundRect(barX, barY, fillW, barH, 9);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(p3.x, p3.y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0D0706'; ctx.lineWidth = 3.5; ctx.stroke();
 
-    // Vẽ chấm tròn xe chạy nổi bật trên thanh tiến độ
-    const carX = barX + (barW * progressPct) / 100;
+    // Nhãn tên tỉnh nhỏ ngay dưới 2 điểm mốc
+    ctx.fillStyle = textMain;
+    ctx.font = '900 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(startLoc, p0.x, p0.y + 30);
+    ctx.fillText(endLoc, p3.x, p3.y - 20);
+    ctx.textAlign = 'left';
+
+    // 5. TÍNH TỌA ĐỘ XE CHẠY DỌC THEO ĐƯỜNG CONG BEZIER
+    const t = Math.min(1, Math.max(0, progressPct / 100));
+    const mt = 1 - t;
+    const carX = mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x;
+    const carY = mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y;
+
+    // Vẽ huy hiệu xe nổi bật chạy trên cung đường
     ctx.fillStyle = '#FACC15';
     ctx.beginPath();
-    ctx.arc(carX, barY + barH / 2, 13, 0, Math.PI * 2);
+    ctx.arc(carX, carY, 20, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#0D0706';
     ctx.stroke();
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight]);
+
+    ctx.font = '22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(isNoelMap ? '🦌' : '🚗', carX, carY + 8);
+    ctx.textAlign = 'left';
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, mapTheme]);
 
   const togglePictureInPicture = async () => {
     try {
@@ -5827,7 +5887,7 @@ function ActiveStudyScreen({
           </div>
         </div>
       )}
-      <canvas ref={pipCanvasRef} width={640} height={300} className="hidden" />
+      <canvas ref={pipCanvasRef} width={640} height={360} className="hidden" />
       <video ref={pipVideoRef} muted playsInline className="hidden" />
     </div>
   );
