@@ -2876,10 +2876,17 @@ export default function App() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         requireAuth(() => {
-                                          setUser(prev => ({ ...prev, coins: prev.coins - skin.price }));
-                                          setOwnedItems(prev => [...prev, skin.id]);
+
+                                          const nextCoins = Math.max(0, user.coins - skin.price);
+                                          const nextOwned = Array.from(new Set([...ownedItems, skin.id]));
+                                          setUser(prev => ({ ...prev, coins: nextCoins }));
+                                          setOwnedItems(nextOwned);
                                           setSelectedSkinId(skin.id);
+                                          if (user.id) {
+                                            supabase.from('profiles').update({ coins: nextCoins, owned_items: nextOwned }).eq('id', user.id).then();
+                                          }
                                           showToast(`🎉 Đã mua & trang bị ngay ${skin.shortName} (-${skin.price} Xu)!`);
+
                                         });
                                       }}
                                       className="w-full text-[10px] font-black py-2 rounded-lg bg-[#70973F] hover:bg-[#5f8234] text-white border-2 border-[#0D0706] uppercase"
@@ -2998,10 +3005,16 @@ export default function App() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     requireAuth(() => {
-                                      setUser(prev => ({ ...prev, coins: prev.coins - theme.price }));
-                                      setOwnedItems(prev => [...prev, theme.id]);
+                                      const nextCoins = Math.max(0, user.coins - theme.price);
+                                      const nextOwned = Array.from(new Set([...ownedItems, theme.id]));
+                                      setUser(prev => ({ ...prev, coins: nextCoins }));
+                                      setOwnedItems(nextOwned);
                                       setSelectedMapThemeId(theme.id);
+                                      if (user.id) {
+                                        supabase.from('profiles').update({ coins: nextCoins, owned_items: nextOwned }).eq('id', user.id).then();
+                                      }
                                       showToast(`🗺️ Đã mua & áp dụng ${theme.title} (-${theme.price} Xu)!`);
+
                                     });
                                   }}
                                   className="w-full bg-[#70973F] hover:bg-[#5f8234] text-white text-[10px] font-black py-2 rounded-lg border-2 border-[#0D0706] uppercase"
@@ -3118,10 +3131,16 @@ export default function App() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     requireAuth(() => {
-                                      setUser(prev => ({ ...prev, coins: prev.coins - scenery.price }));
-                                      setOwnedItems(prev => [...prev, scenery.id]);
-                                      setSelectedSceneryId(scenery.id);
-                                      showToast(`✨ Đã mở khóa & chọn cảnh quan ${scenery.title} (-${scenery.price} Xu)!`);
+                                      const nextCoins = Math.max(0, user.coins - sc.price);
+                                      const nextOwned = Array.from(new Set([...ownedItems, sc.id]));
+                                      setUser(prev => ({ ...prev, coins: nextCoins }));
+                                      setOwnedItems(nextOwned);
+                                      setSelectedSceneryId(sc.id);
+                                      if (user.id) {
+                                        supabase.from('profiles').update({ coins: nextCoins, owned_items: nextOwned }).eq('id', user.id).then();
+                                      }
+                                      showToast(`🎨 Đã mua & mở khóa ${sc.title} (-${sc.price} Xu)!`);
+
                                     });
                                   }}
                                   className="w-full bg-[#70973F] hover:bg-[#5f8234] text-white text-[10px] font-black py-2 rounded-lg border-2 border-[#0D0706] uppercase"
