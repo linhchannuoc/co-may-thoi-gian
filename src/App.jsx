@@ -5459,9 +5459,12 @@ function ActiveStudyScreen({
     const isSceneryDark = !resolvedScenery?.isLight;
     const sceneryTextColor = isSceneryDark ? '#FFFBEB' : '#1D3412';
 
+    const boxW = 280;
+    const boxX = (W - boxW) / 2;
+
     ctx.fillStyle = sceneryBg;
     ctx.beginPath();
-    ctx.roundRect(24, 62, 260, 82, 14);
+    ctx.roundRect(boxX, 62, boxW, 82, 14);
     ctx.fill();
     ctx.strokeStyle = '#0D0706';
     ctx.lineWidth = 3;
@@ -5471,7 +5474,9 @@ function ActiveStudyScreen({
     const pipSecs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = sceneryTextColor;
     ctx.font = '900 66px ui-monospace, SFMono-Regular, monospace';
-    ctx.fillText(`${pipMins}:${pipSecs}`, 38, 125);
+    ctx.textAlign = 'center';
+    ctx.fillText(`${pipMins}:${pipSecs}`, W / 2, 125);
+    ctx.textAlign = 'left';
 
     // 4. Cung đường uốn lượn & Trạm nghỉ
     const p0 = { x: 85, y: 278 };
