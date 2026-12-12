@@ -5436,9 +5436,21 @@ function ActiveStudyScreen({
       const video = pipVideoRef.current;
       if (!canvas || !video) return;
 
-      const stream = canvas.captureStream(5);
+      // Vẽ ngay khung hình đầu tiên để trình duyệt nhận diện video
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const stream = canvas.captureStream(10);
       video.srcObject = stream;
       await video.play();
+
+      if (video.readyState < 1) {
+        await new Promise((resolve) => {
+          video.onloadedmetadata = resolve;
+        });
+      }
+
       await video.requestPictureInPicture();
       setIsPipActive(true);
 
@@ -5446,7 +5458,7 @@ function ActiveStudyScreen({
         setIsPipActive(false);
       };
     } catch (err) {
-      alert('Hãy đợi 1 giây rồi bấm lại biểu tượng thu nhỏ nhé!');
+      alert('Lỗi mở cửa sổ nổi: ' + (err?.message || 'Trình duyệt chưa hỗ trợ'));
     }
   };
 
