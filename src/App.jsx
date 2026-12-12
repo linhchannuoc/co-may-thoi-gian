@@ -5403,9 +5403,9 @@ function ActiveStudyScreen({
     const W = canvas.width;
     const H = canvas.height;
 
-    const bgMain = resolvedMapTheme?.bgColor || (isLight ? '#FFFDF9' : '#162610');
-    const isDarkBg = ['#0B192C', '#0F172A', '#1E1B4B', '#18181B'].includes(bgMain) || !isLight;
-    const textMain = resolvedMapTheme?.textColor || (isDarkBg ? '#FFFBEB' : '#1D3412');
+    const bgMain = resolvedScenery?.previewBg || resolvedMapTheme?.bgColor || '#FFFDF9';
+    const isDarkBg = !resolvedScenery?.isLight;
+    const textMain = isDarkBg ? '#FFFBEB' : '#1D3412';
     const roadBg = resolvedMapTheme?.trackBg || '#FFFFFF';
     const roadProgress = resolvedMapTheme?.progressColor || '#70973F';
 
@@ -5576,7 +5576,7 @@ function ActiveStudyScreen({
         };
       }
     }
-  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, resolvedMapTheme, resolvedVehicleSkin, breaksCount]);
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct, isLight, resolvedMapTheme, resolvedScenery, resolvedVehicleSkin, breaksCount]);
 
   const togglePictureInPicture = async () => {
     try {
