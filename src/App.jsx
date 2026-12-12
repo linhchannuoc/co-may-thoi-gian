@@ -5409,21 +5409,21 @@ function ActiveStudyScreen({
     ctx.font = 'bold 11px sans-serif';
     ctx.fillText(timerPhase === 'study' ? '🚗 ĐANG TẬP TRUNG' : '☕ ĐANG NGHỈ TRẠM', 22, 29);
 
-    const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-    const secs = String(remainingSeconds % 60).padStart(2, '0');
+    const mins = String(Math.floor(displaySecs / 60)).padStart(2, '0');
+    const secs = String(displaySecs % 60).padStart(2, '0');
     ctx.fillStyle = '#1D3412';
     ctx.font = '900 44px monospace';
     ctx.fillText(`${mins}:${secs}`, 14, 84);
 
     ctx.fillStyle = '#0D0706';
     ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(`${startLoc} ➔ ${endLoc} (${Math.round(progressPercent)}%)`, 14, 110);
+    ctx.fillText(`${startLoc} ➔ ${endLoc} (${Math.round(progressPct)}%)`, 14, 110);
 
     ctx.fillStyle = '#E5E7EB';
     ctx.fillRect(14, 122, canvas.width - 28, 10);
     ctx.fillStyle = '#CA4A6B';
-    ctx.fillRect(14, 122, ((canvas.width - 28) * progressPercent) / 100, 10);
-  }, [isPipActive, remainingSeconds, timerPhase, startLoc, endLoc, progressPercent]);
+    ctx.fillRect(14, 122, ((canvas.width - 28) * progressPct) / 100, 10);
+  }, [isPipActive, displaySecs, timerPhase, startLoc, endLoc, progressPct]);
 
   const togglePictureInPicture = async () => {
     try {
