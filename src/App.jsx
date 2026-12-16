@@ -1261,12 +1261,10 @@ export default function App() {
   const [premiumSoldCount, setPremiumSoldCount] = useState(0);
 
   const fetchPremiumSoldCount = async () => {
-    const { count } = await supabase
-      .from('orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('package_type', 'premium')
-      .eq('status', 'paid');
-    if (typeof count === 'number') setPremiumSoldCount(count);
+    const { data: soldCount, error } = await supabase.rpc('get_premium_sold_count');
+    if (!error && typeof soldCount === 'number') {
+      setPremiumSoldCount(soldCount);
+    }
   };
 
   useEffect(() => {
