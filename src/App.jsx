@@ -1676,6 +1676,7 @@ export default function App() {
     if (tripMode === 'solo') setGroupRoom(null);
     const startMs = serverStartedAt ? new Date(serverStartedAt).getTime() : Date.now();
     setTripStartedAt(startMs);
+    pausedAtRef.current = null;
     setTotalStudySeconds(studyDurationMins * 60);
     setStudySecondsElapsed(0);
     setCompletedBreaks(0);
@@ -6035,7 +6036,7 @@ function ActiveStudyScreen({
                 syncChannelRef.current?.send({
                   type: 'broadcast',
                   event: 'pause_state',
-                  payload: { paused: false }
+                  payload: { paused: !nextRunningState, userId: myId, userName: myName }
                 });
 
                 await supabase
@@ -6076,7 +6077,7 @@ function ActiveStudyScreen({
                   syncChannelRef.current?.send({
                     type: 'broadcast',
                     event: 'pause_state',
-                    payload: { paused: !nextRunningState, userId: myId, userName: myName }
+                    payload: { paused: false }
                   });
                   supabase
                     .from('rooms')
