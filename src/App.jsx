@@ -1244,6 +1244,23 @@ export default function App() {
   const [studySecondsElapsed, setStudySecondsElapsed] = useState(0);
   const [totalStudySeconds, setTotalStudySeconds] = useState(25 * 60);
     const [tripStartedAt, setTripStartedAt] = useState(null);
+      const pausedAtRef = useRef(null);
+
+  useEffect(() => {
+    if (activeScreen !== 'study') {
+      pausedAtRef.current = null;
+      return;
+    }
+    if (!isTimerRunning) {
+      if (!pausedAtRef.current) {
+        pausedAtRef.current = Date.now();
+      }
+    } else if (pausedAtRef.current) {
+      const pausedDuration = Date.now() - pausedAtRef.current;
+      pausedAtRef.current = null;
+      setTripStartedAt((prev) => (prev ? prev + pausedDuration : prev));
+    }
+  }, [isTimerRunning, activeScreen]);
   const [breakSecondsRemaining, setBreakSecondsRemaining] = useState(0);
   const [completedBreaks, setCompletedBreaks] = useState(0);
 
